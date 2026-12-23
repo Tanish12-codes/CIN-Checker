@@ -195,6 +195,21 @@ test("the summary is announced once, after typing stops", async ({ page }) => {
   await expect(page.locator("#summary")).toHaveText("1 number: 1 valid, 0 to check, 0 not valid.");
 });
 
+test("input without a number gets a visible and announced answer", async ({ page }) => {
+  for (const text of ["😀", "---", "...", "?", "CIN:", "A", "A ".repeat(50_000)]) {
+    await enter(page, text);
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText("No CIN or LLPIN was found here.");
+    await expect(page.locator("#guide")).toBeHidden();
+    await expect(page.locator("#summary")).toHaveText("No CIN or LLPIN was found.");
+    await noSidewaysScroll(page);
+    await enter(page, " \n\n");
+    await expect(page.locator("#guide")).toBeVisible();
+    await expect(page.locator("#results")).toBeHidden();
+    await expect(page.locator("#summary")).toHaveText("");
+  }
+});
+
 test("nothing is sent over the network while checking", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   const requests: string[] = [];

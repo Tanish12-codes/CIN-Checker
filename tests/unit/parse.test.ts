@@ -47,7 +47,7 @@ describe("lines", () => {
     expect(results.map((r) => [r.line, r.number])).toEqual([[4, A], [6, B]]);
   });
 
-  test("numbering with nothing after it is skipped", () => expect(check("1.\n2)\n")).toEqual([]));
+  test("numbering with nothing after it is skipped", () => expect(numbers(`1.\n2)\n${A}`)).toEqual([A]));
 
   test("a line with no number is reported once", () => {
     expect(check("hello world")).toMatchObject([{ status: "invalid", number: "", raw: "hello world", facts: null }]);
@@ -178,12 +178,12 @@ describe("spreadsheet rows", () => {
 });
 
 test("numbering is skipped only when nothing follows it", () => {
-  expect(check("10.\n 3) \n")).toEqual([]);
+  expect(numbers(`10.\n 3) \n${A}`)).toEqual([A]);
   expect(one("1) hello").raw).toBe("1) hello");
 });
 
 test("a heading with any known words is skipped", () => {
-  expect(check("State\tStatus\tType\tYear\tUnlisted")).toEqual([]);
+  expect(numbers(`State\tStatus\tType\tYear\tUnlisted\n${A}`)).toEqual([A]);
 });
 
 test.each(["27AAPFU0939F1ZV", "AAPFU0939F", "MUMA12345B", "00012345", "F01234"])(

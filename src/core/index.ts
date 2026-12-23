@@ -9,13 +9,17 @@ import { suggestCin, suggestLlpin } from "./suggest";
 
 export { toCsv, toTsv } from "./export";
 
+const NOT_FOUND = "No CIN or LLPIN was found here. A CIN has 21 characters. An LLPIN has 3 letters and 4 digits.";
+
 export function checkList(text: string, currentYear: number = yearInIndia()): Report {
   const results: Result[] = [];
   const firstLines = new Map<string, number>(); // number -> line where it first appeared
+  let firstTyped: { line: number; raw: string } | null = null; // the first line with anything on it
 
   text.split(/\r\n|[\n\r\u2028\u2029]/).forEach((original, index) => {
     const line = index + 1;
     const clean = cleanLine(original);
+    if (firstTyped === null && clean.text.trim() !== "") firstTyped = { line, raw: original.trim() };
 
     findNumbers(clean.text).forEach((found, position) => {
       const raw = originalText(clean, found.start, found.end);
@@ -38,11 +42,18 @@ export function checkList(text: string, currentYear: number = yearInIndia()): Re
     });
   });
 
+  // Headings and separators are skipped, but if there was nothing else, say so instead of staying silent.
+  if (results.length === 0 && firstTyped !== null) results.push(nothingFound(firstTyped));
+
   const count = (status: Result["status"]) => results.filter((r) => r.status === status).length;
   return {
     results,
     counts: { all: results.length, valid: count("valid"), check: count("check"), invalid: count("invalid") },
   };
+}
+
+function nothingFound(typed: { line: number; raw: string }): Result {
+  return { id: `${typed.line}-1`, ...typed, status: "invalid", repeatOf: null, ...notANumber("", NOT_FOUND) };
 }
 
 type CheckedNumber = Checked & { number: string; suggestion: string | null };
@@ -69,7 +80,7 @@ function checkFound(found: Found, raw: string, currentYear: number): CheckedNumb
       return notANumber(number, `This looks like ${name}, not a CIN or LLPIN.`);
     }
     case "text":
-      return notANumber("", "No CIN or LLPIN was found here. A CIN has 21 characters. An LLPIN has 3 letters and 4 digits.");
+      return notANumber("", NOT_FOUND);
   }
 }
 

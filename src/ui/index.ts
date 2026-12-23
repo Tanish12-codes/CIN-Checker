@@ -101,7 +101,8 @@ export function mountApp(root: HTMLElement): void {
     window.clearTimeout(announceTimer);
     announceTimer = window.setTimeout(() => {
       const { all, valid, check, invalid } = report.counts;
-      summary.textContent = all === 0 ? "" : `${plural(all, "number")}: ${format(valid)} valid, ${format(check)} to check, ${format(invalid)} not valid.`;
+      const nothingFound = report.results.every((result) => result.number === "");
+      summary.textContent = all === 0 ? "" : nothingFound ? "No CIN or LLPIN was found." : `${plural(all, "number")}: ${format(valid)} valid, ${format(check)} to check, ${format(invalid)} not valid.`;
     }, ANNOUNCE_PAUSE);
   }
 

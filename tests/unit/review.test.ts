@@ -162,3 +162,26 @@ describe("F4: characters from another alphabet or script", () => {
     );
   });
 });
+
+describe("F5: input without any number", () => {
+  const NOT_FOUND = "No CIN or LLPIN was found here. A CIN has 21 characters. An LLPIN has 3 letters and 4 digits.";
+
+  test.each(["😀", "---", "...", "?", "CIN:", "A", "A ".repeat(50_000), "S.No,Company,CIN", "1.\n2.", "\n---\n"])(
+    "%j gets one answer", (text) => {
+      expect(one(text)).toMatchObject({ status: "invalid", number: "", errors: [NOT_FOUND], repeatOf: null });
+    },
+  );
+
+  test("the answer points to the first line with something on it", () => {
+    expect(one("\n  \nCIN:\n---")).toMatchObject({ line: 3, raw: "CIN:" });
+  });
+
+  test.each(["", "   ", "\n\n", " \t\r\n\u00A0 ", "\u200B\uFEFF"])("an empty box (%j) gets no answer", (text) => {
+    expect(check(text)).toEqual([]);
+  });
+
+  test("headings, blank lines and separators add nothing to a list with real numbers", () => {
+    expect(one(`S.No,Company,CIN\n1,Foo Ltd,${GOOD}`)).toMatchObject({ number: GOOD, line: 2, status: "valid" });
+    expect(one(`CIN\n---\n\n${GOOD}\n...\n😀\n2.`)).toMatchObject({ number: GOOD, status: "valid" });
+  });
+});
