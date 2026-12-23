@@ -98,6 +98,16 @@ test("example, clear and undo", async ({ page }) => {
   await expect(box(page)).toHaveValue(example);
 });
 
+test("undo brings back the person's own list, even after a button is pressed twice", async ({ page }) => {
+  const own = `my own list ${LISTED}`;
+  for (const [name, presses] of [["Try an example", 1], ["Try an example", 2], ["Clear", 2]] as const) {
+    await enter(page, own);
+    for (let press = 0; press < presses; press += 1) await page.getByRole("button", { name }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(box(page), `${name}, pressed ${presses} times`).toHaveValue(own);
+  }
+});
+
 test("repeats point to the first line", async ({ page }) => {
   await enter(page, [LISTED, UNLISTED, LISTED].join("\n"));
   await expect(rows(page).nth(2)).toContainText("Repeat of line 1");
@@ -193,6 +203,44 @@ test("the summary is announced once, after typing stops", async ({ page }) => {
   await box(page).pressSequentially(LISTED, { delay: 10 });
   await expect(page.locator("#summary")).toHaveText("");
   await expect(page.locator("#summary")).toHaveText("1 number: 1 valid, 0 to check, 0 not valid.");
+});
+
+test("on a phone, the counts show under the buttons without moving the page", async ({ page }) => {
+  const counts = page.locator("#entry-summary");
+  if (!isPhone(page)) {
+    await enter(page, LISTED);
+    await expect(rows(page)).toHaveCount(1);
+    await expect(counts).toBeHidden();
+    return;
+  }
+  const place = () => page.evaluate(() => [document.querySelector(".output")!.getBoundingClientRect().top + window.scrollY, window.scrollY]);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await box(page).focus();
+    const before = await place();
+    for (const [text, words] of [
+      [LISTED, "1 number: 1 valid, 0 to check, 0 not valid."],
+      [`${LISTED}\n${BAD_STATE}`, "2 numbers: 1 valid, 0 to check, 1 not valid."],
+      ["---", "No CIN or LLPIN was found."],
+      ["", ""],
+    ] as const) {
+      await enter(page, text);
+      await expect(counts).toHaveText(words);
+      if (words) await expect(counts).toBeInViewport();
+      expect(await place()).toEqual(before);
+      await expect(box(page)).toBeFocused();
+      await noSidewaysScroll(page);
+    }
+    // The same place also holds the Undo button. Typing afterwards must not move the page either.
+    await enter(page, LLP);
+    await page.getByRole("button", { name: "Clear" }).click();
+    await expect(page.locator("#entry-status")).toHaveText("Cleared.");
+    expect(await place()).toEqual(before);
+    await enter(page, "");
+  }
+  // Only the hidden summary is announced, so screen readers do not hear the counts twice.
+  await expect(counts).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("[role=status] #entry-summary")).toHaveCount(0);
 });
 
 test("input without a number gets a visible and announced answer", async ({ page }) => {

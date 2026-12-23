@@ -34,6 +34,7 @@ export function mountApp(root: HTMLElement): void {
   const input = find<HTMLTextAreaElement>("numbers");
   const undo = find<HTMLButtonElement>("undo");
   const entryStatus = find("entry-status");
+  const entrySummary = find("entry-summary"); // for the eye only: #summary is the one read aloud
   const guide = find("guide");
   const results = find("results");
   const resultsTitle = find("results-title");
@@ -97,12 +98,18 @@ export function mountApp(root: HTMLElement): void {
     moreStatus.textContent = `Showing ${format(Math.min(limit, list.length))} of ${format(list.length)}`;
   }
 
+  function countsInWords(): string {
+    const { all, valid, check, invalid } = report.counts;
+    if (all === 0) return "";
+    if (report.results.every((result) => result.number === "")) return "No CIN or LLPIN was found.";
+    return `${plural(all, "number")}: ${format(valid)} valid, ${format(check)} to check, ${format(invalid)} not valid.`;
+  }
+
   function announce(): void {
+    entrySummary.textContent = countsInWords();
     window.clearTimeout(announceTimer);
     announceTimer = window.setTimeout(() => {
-      const { all, valid, check, invalid } = report.counts;
-      const nothingFound = report.results.every((result) => result.number === "");
-      summary.textContent = all === 0 ? "" : nothingFound ? "No CIN or LLPIN was found." : `${plural(all, "number")}: ${format(valid)} valid, ${format(check)} to check, ${format(invalid)} not valid.`;
+      summary.textContent = countsInWords();
     }, ANNOUNCE_PAUSE);
   }
 
@@ -133,6 +140,8 @@ export function mountApp(root: HTMLElement): void {
     input.value = text;
     checkNow();
     entryStatus.textContent = message;
+    // Pressing "Try an example" twice changes nothing the second time, so keep the text saved the first time.
+    if (text === before) return;
     previousText = before;
     undo.hidden = before === "";
   }
