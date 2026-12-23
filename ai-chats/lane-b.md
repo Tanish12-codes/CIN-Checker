@@ -304,7 +304,7 @@ If an open PR already exists for this branch, push any new commits and report th
 Repository: Tanish12-codes/CIN-Checker
 Branch: lane-a
 Base branch: main
-Working directory: C:\Users\tanis\OneDrive\Desktop\CIN-CHECK
+Working directory: C:\Users\[name]\OneDrive\Desktop\CIN-CHECK
 </create-pr-command>
 
 ## Assistant · 2026-12-23 10:11 UTC
@@ -392,7 +392,7 @@ I installed and tested it from your folder: all 172 unit tests and 61 browser te
 To see the page on your computer, run this and open the address it prints:
 
 ```powershell
-npm run dev --prefix "C:\Users\tanis\OneDrive\Desktop\CIN-CHECK"
+npm run dev --prefix "C:\Users\[name]\OneDrive\Desktop\CIN-CHECK"
 ```
 
 ## What's left

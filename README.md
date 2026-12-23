@@ -94,4 +94,4 @@ The site is hosted on Vercel from the `main` branch. `vercel.json` holds the bui
 
 ## AI assistance
 
-AI assistance was used to design, write and test this project. The chats are in [ai-chats/](ai-chats/). The messages are unedited. Commands, their output and automatic app notices are left out.
+AI assistance was used to design, write and test this project. The chats are in [ai-chats/](ai-chats/). Private details, commands and automatic app notices are left out, and the rest of the messages are unedited. The independent review also shows its tool results, with long ones shortened.
