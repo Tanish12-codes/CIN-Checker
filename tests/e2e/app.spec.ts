@@ -98,6 +98,16 @@ test("example, clear and undo", async ({ page }) => {
   await expect(box(page)).toHaveValue(example);
 });
 
+test("undo brings back the person's own list, even after a button is pressed twice", async ({ page }) => {
+  const own = `my own list ${LISTED}`;
+  for (const [name, presses] of [["Try an example", 1], ["Try an example", 2], ["Clear", 2]] as const) {
+    await enter(page, own);
+    for (let press = 0; press < presses; press += 1) await page.getByRole("button", { name }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(box(page), `${name}, pressed ${presses} times`).toHaveValue(own);
+  }
+});
+
 test("repeats point to the first line", async ({ page }) => {
   await enter(page, [LISTED, UNLISTED, LISTED].join("\n"));
   await expect(rows(page).nth(2)).toContainText("Repeat of line 1");

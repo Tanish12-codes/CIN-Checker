@@ -133,6 +133,8 @@ export function mountApp(root: HTMLElement): void {
     input.value = text;
     checkNow();
     entryStatus.textContent = message;
+    // Pressing "Try an example" twice changes nothing the second time, so keep the text saved the first time.
+    if (text === before) return;
     previousText = before;
     undo.hidden = before === "";
   }
