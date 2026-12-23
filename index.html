@@ -1,12 +1,131 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CIN and LLPIN checker</title>
+    <title>Check CINs and LLPINs: listing, state, year and type</title>
+    <meta
+      name="description"
+      content="Paste CINs and LLPINs to see whether each one is correctly formed, what is wrong with it, and the listing status, state, year and company type it contains."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Check CINs and LLPINs" />
+    <meta property="og:description" content="Paste a list to see what each number means and what is wrong with it." />
+    <meta property="og:image" content="https://%VITE_VERCEL_PROJECT_PRODUCTION_URL%/social-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The CIN L17110MH1973PLC019786 split into its six labelled parts" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/src/styles/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/styles/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <header class="intro">
+        <h1>Check CINs and LLPINs</h1>
+        <p>Paste a list to see what each number means and what is wrong with it.</p>
+      </header>
+
+      <main class="layout">
+        <div class="entry">
+          <noscript>
+            <p class="notice">
+              This checker runs inside your browser, so it needs JavaScript. Turn JavaScript on and reload the page to
+              check your numbers. The guide on this page works without it.
+            </p>
+          </noscript>
+          <div class="needs-js">
+            <label for="numbers">CINs or LLPINs, one per line</label>
+            <textarea
+              id="numbers"
+              wrap="off"
+              rows="6"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="characters"
+              autocorrect="off"
+              aria-describedby="privacy"
+            ></textarea>
+            <p class="privacy" id="privacy">Numbers are checked in your browser. They are not uploaded.</p>
+            <div class="buttons">
+              <button type="button" class="button" id="example">Try an example</button>
+              <button type="button" class="button" id="clear">Clear</button>
+            </div>
+            <div class="message">
+              <p id="entry-status" role="status"></p>
+              <button type="button" class="link" id="undo" hidden>Undo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="output">
+          <section id="guide" aria-labelledby="guide-title">
+            <h2 id="guide-title">What a CIN tells you</h2>
+            <ol class="anatomy">
+              <li><span class="part">L</span><span class="name">Listing status</span><span class="meaning">Listed</span></li>
+              <li><span class="part">17110</span><span class="name">Industry code</span><span class="meaning">Main activity</span></li>
+              <li><span class="part">MH</span><span class="name">State</span><span class="meaning">Maharashtra</span></li>
+              <li><span class="part">1973</span><span class="name">Year</span><span class="meaning">Registered</span></li>
+              <li><span class="part">PLC</span><span class="name">Company type</span><span class="meaning">Public limited</span></li>
+              <li><span class="part">019786</span><span class="name">Registration number</span><span class="meaning">Given by the registrar</span></li>
+            </ol>
+            <p>
+              An LLPIN, such as <span class="mono">AAA-0001</span>, identifies a limited liability partnership. It does
+              not contain the state, year or listing status.
+            </p>
+            <p>“Valid” means a number is correctly formed. It does not mean the company exists or is active.</p>
+          </section>
+
+          <section id="results" aria-labelledby="results-title" hidden>
+            <h2 id="results-title" tabindex="-1">Results</h2>
+            <p class="caveat">“Valid” means correctly formed. It does not mean the company exists or is active.</p>
+            <p id="summary" class="visually-hidden" role="status"></p>
+            <div class="toolbar">
+              <div class="filters" role="group" aria-label="Show results">
+                <button type="button" data-filter="all" aria-pressed="true">All <span class="count">0</span></button>
+                <button type="button" data-filter="valid" aria-pressed="false">Valid <span class="count">0</span></button>
+                <button type="button" data-filter="check" aria-pressed="false">Check <span class="count">0</span></button>
+                <button type="button" data-filter="invalid" aria-pressed="false">Not valid <span class="count">0</span></button>
+              </div>
+              <div class="exports">
+                <button type="button" class="link" id="copy">Copy table</button>
+                <button type="button" class="link" id="download">Download CSV</button>
+              </div>
+            </div>
+            <p id="export-status" class="message" role="status"></p>
+            <div id="manual-copy" hidden>
+              <label for="manual-text">Your browser blocked copying. The table is selected below. Copy it from here.</label>
+              <textarea id="manual-text" readonly wrap="off" rows="5"></textarea>
+              <button type="button" class="button" id="manual-close">Close</button>
+            </div>
+            <div class="columns" aria-hidden="true">
+              <span>Line</span><span>Status</span><span>Number</span>
+              <div id="fact-headings"><span>Kind</span><span>State</span><span>Year</span><span>Type</span></div>
+              <span id="problem-heading" hidden>Problem</span>
+            </div>
+            <ol id="rows" class="rows"></ol>
+            <p id="no-matches" hidden></p>
+            <div class="more" hidden id="more">
+              <p id="more-status"></p>
+              <button type="button" class="button" id="more-button">Show more</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <details class="reference" id="reference">
+        <summary>All state and company type codes</summary>
+        <div class="tables">
+          <section aria-labelledby="states-title"><h2 id="states-title">State codes</h2><dl id="state-codes"></dl></section>
+          <section aria-labelledby="types-title"><h2 id="types-title">Company type codes</h2><dl id="type-codes"></dl></section>
+        </div>
+      </details>
+
+      <footer><p>A take-home project for FileSure. Not an official FileSure page.</p></footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
