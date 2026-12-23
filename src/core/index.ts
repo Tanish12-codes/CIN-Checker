@@ -68,7 +68,7 @@ function checkFound(found: Found, raw: string, currentYear: number): CheckedNumb
       return { ...checked, number, suggestion };
     }
     case "llpin": {
-      const [letters, digits] = splitLlpin(found.text);
+      const [letters = "", digits = ""] = found.parts ?? splitLlpin(found.text);
       const checked = checkLlpin(letters, digits);
       const suggestion = checked.errors.length > 0 ? suggestLlpin(letters, digits) : null;
       return { ...checked, number: `${letters}-${digits}`, suggestion };

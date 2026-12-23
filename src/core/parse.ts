@@ -9,7 +9,7 @@ export type Found = {
   end: number;
   /** false for something that only matters if the line has nothing better, such as a PAN. */
   certain: boolean;
-  /** The six parts of a CIN, when the search already worked out where they start and end. */
+  /** The parts of the number, when the search already worked out where they start and end. */
   parts?: string[];
 };
 
@@ -97,9 +97,13 @@ const YEAR_AND_TYPE = new RegExp(`\\d{4}(${TYPE_CODES})`);
 const ROUGH_LLPIN = new RegExp(
   BEFORE + ANY + "{2,4}(?:" + GAP + "(?=[OISB]*\\p{Nd})|-(?=[A-Z]\\d))" + ANY + "{1,7}(?:-\\d{1,6})?" + AFTER, "gu");
 
+// An LLPIN with a symbol among its digits, such as "AAA-00#1".
+const SYMBOLS_LLPIN = new RegExp(
+  `${BEFORE}[A-Z]{3}${GAP}(?=\\d*${STRAY})(?:(?:\\d|${STRAY}){4}|(?:\\d|${STRAY}){4}\\d)${AFTER}`, "gu");
+
 // Three letters and four digits, allowing for look-alikes.
 const NEAR_LLPIN = new RegExp("^[\\p{L}0158]{3}" + GAP + DIGIT + "{4}$", "u");
-const HYPHEN_AND_DIGITS = new RegExp(`^${ANY}{3,4}-\\d{3,5}$`, "u");
+const HYPHEN_AND_DIGITS = new RegExp(`^${ANY}{3,4}-(?:\\d|${STRAY}){3,5}$`, "u");
 const MONTH_AND_YEAR = /^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[ -]?(19|20)\d\d$/;
 
 export function findNumbers(line: string): Found[] {
@@ -131,6 +135,7 @@ export function findNumbers(line: string): Found[] {
   take(ROUGH_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   // One or two letters and six digits may be something else, such as "T 400001", so those are less certain.
   take(CIN_ENDING, (text) => ({ kind: "ending", certain: countLetters(text) >= 3 }));
+  take(SYMBOLS_LLPIN, judgeLlpinWithSymbols);
   take(WORD, judgeWord);
   take(ROUGH_LLPIN, (text) => (countLetters(text) >= 2 ? { kind: "llpin", certain: false } : null));
 
@@ -166,6 +171,13 @@ function judgeCinWithSymbols(text: string): Verdict | null {
   if (!new RegExp(STRAY).test(text) || countDigits(text) < 5 || countLetters(text) < 2) return null;
   const parts = SYMBOLS_CIN.split.exec(text)?.slice(1);
   return parts ? { kind: "cin", certain: true, parts } : null;
+}
+
+/** In "AAA-0001!" the symbol comes after the number, so that is left to the later steps. */
+function judgeLlpinWithSymbols(text: string): Verdict | null {
+  if (!new RegExp(STRAY).test(text) || countDigits(text) < 2) return null;
+  const digits = text.slice(3).replace(/^[ ._/-]+/, "");
+  return { kind: "llpin", certain: false, parts: [text.slice(0, 3), digits] };
 }
 
 /** Removes one separator from each end, as in "-MH-". Doubled ones, as in "__proto__", were typed on purpose. */

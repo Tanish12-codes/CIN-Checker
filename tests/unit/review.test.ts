@@ -222,3 +222,26 @@ describe("stray symbols in several parts of one CIN", () => {
     expect(numbers("L00000AN1850PTC000000 & 00000AN1850PTC000000")).toEqual(["L00000AN1850PTC000000", "00000AN1850PTC000000"]);
   });
 });
+
+describe("G1: a stray symbol inside an LLPIN", () => {
+  test("the whole number is shown and the symbol is named", () => {
+    const result = one("AAA-00#1");
+    expect(result).toMatchObject({
+      status: "invalid", raw: "AAA-00#1", number: "AAA-00#1", suggestion: null,
+      errors: ["The last 4 characters must be digits 0–9 only, but “00#1” contains “#”."],
+    });
+    expect(result.segments.filter((s) => s.bad).map((s) => s.text)).toEqual(["00#1"]);
+  });
+
+  test("a symbol in place of any digit, on any line", () => {
+    for (const text of ["AAA-#001", "AAA-0#01", "AAA-000#", "BBB-00#1", "AAA00#1", "AAA 00#1"]) {
+      expect(one(text).errors.join(" "), text).toContain("contains “#”");
+    }
+    expect(numbers(`${GOOD}, AAA-00#1, BBB-0#01 AAB-1234`)).toEqual([GOOD, "AAA-00#1", "BBB-0#01", "AAB-1234"]);
+  });
+
+  test("other LLPINs are unchanged", () => {
+    for (const text of ["AAA-0001", "AAB1234", "AAA 0001", "AAA-0001!"]) expect(one(text).status, text).toBe("valid");
+    expect(one("AAA-001").errors).toEqual(["An LLPIN ends with 4 digits, but “001” has 3."]);
+  });
+});
