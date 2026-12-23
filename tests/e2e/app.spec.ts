@@ -163,6 +163,19 @@ test("download saves a CSV and confirms it", async ({ page }) => {
   await expect(page.locator("#export-status")).toContainText("Downloaded 1 row");
 });
 
+test("a download straight after typing in a long list includes the new line", async ({ page }) => {
+  await enter(page, Array(400).fill(LISTED).join("\n"));
+  await expect(page.getByRole("button", { name: "All 400" })).toBeVisible();
+  const status = await page.evaluate((extra) => {
+    const area = document.querySelector<HTMLTextAreaElement>("#numbers")!;
+    area.value += `\n${extra}`;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector<HTMLButtonElement>("#download")!.click();
+    return document.querySelector("#export-status")!.textContent;
+  }, LLP);
+  expect(status).toContain("Downloaded 401 rows");
+});
+
 test("on a phone, pasting brings the results into view", async ({ page }) => {
   test.skip(!isPhone(page), "Results are already beside the input on a laptop");
   await enter(page, Array(12).fill(LISTED).join("\n"), true);

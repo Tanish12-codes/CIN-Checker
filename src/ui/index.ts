@@ -106,11 +106,17 @@ export function mountApp(root: HTMLElement): void {
 
   function checkNow(): void {
     window.clearTimeout(checkTimer);
+    checkTimer = 0;
     report = checkList(input.value);
     exportStatus.textContent = "";
     manualCopy.hidden = true;
     draw();
     announce();
+  }
+
+  /** Finish a check that is waiting for a pause in typing, so actions never use old results. */
+  function catchUp(): void {
+    if (checkTimer !== 0) checkNow();
   }
 
   function forgetUndo(): void {
@@ -178,6 +184,7 @@ export function mountApp(root: HTMLElement): void {
 
   for (const button of filters) {
     button.addEventListener("click", () => {
+      catchUp();
       filter = button.dataset.filter as Filter;
       limit = BATCH;
       exportStatus.textContent = "";
@@ -203,6 +210,7 @@ export function mountApp(root: HTMLElement): void {
   });
 
   find("more-button").addEventListener("click", () => {
+    catchUp();
     const firstNew = limit;
     limit += BATCH;
     draw();
@@ -213,6 +221,7 @@ export function mountApp(root: HTMLElement): void {
   const exported = (count: number) => `${plural(count, "row")}${filter === "all" ? "" : ` marked “${FILTER_WORDS[filter]}”`}`;
 
   copy.addEventListener("click", async () => {
+    catchUp();
     const list = matching();
     const table = toTsv(list);
     try {
@@ -235,6 +244,7 @@ export function mountApp(root: HTMLElement): void {
   });
 
   find("download").addEventListener("click", () => {
+    catchUp();
     const list = matching();
     const url = URL.createObjectURL(new Blob([toCsv(list)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
