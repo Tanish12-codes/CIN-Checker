@@ -1,7 +1,19 @@
 // Explains the wrong characters in one part of a number. Used by both cin.ts and llpin.ts.
 import { ALPHABET_LOOK_ALIKES } from "./codes";
+import { compact } from "./normalise";
 
 export type Unit = "digit" | "letter";
+
+/**
+ * How many digits and letters text has, if that is the wrong number. Otherwise null.
+ * Symbols are not counted. When they explain why the part is short, as in "P#", they are the problem, not the length.
+ */
+export function wrongLength(text: string, needed: number): number | null {
+  const count = compact(text).length;
+  const hasSymbol = count < text.length;
+  if (count === needed || (count < needed && hasSymbol)) return null;
+  return count;
+}
 
 /** The characters in text that are not an ordinary digit or letter, each listed once. */
 export function wrongCharacters(text: string, unit: Unit): string[] {

@@ -1,7 +1,7 @@
-// Checks one CIN. Input has capital letters and digits only.
+// Checks one CIN. Its letters are capitals, and separators between its parts are already removed.
 import type { Facts, Segment } from "../contract";
 import { STATES, STATE_HINTS, TYPES, TYPE_HINTS } from "./codes";
-import { wrongCharacterProblem } from "./wrong";
+import { wrongCharacterProblem, wrongLength } from "./wrong";
 
 export type Checked = {
   errors: string[];
@@ -118,9 +118,8 @@ function shapeProblem(text: string, partIndex: number): string | null {
   const part = PARTS[partIndex];
   if (!part) return null;
   if (text === "") return `The ${part.name} is missing. It needs ${part.length} ${part.unit}s.`;
-  if (text.length !== part.length) {
-    return `The ${part.name} needs ${part.length} ${part.unit}s, but “${text}” has ${text.length}.`;
-  }
+  const count = wrongLength(text, part.length);
+  if (count !== null) return `The ${part.name} needs ${part.length} ${part.unit}s, but “${text}” has ${count}.`;
   return wrongCharacterProblem(`The ${part.name}`, text, part.unit);
 }
 

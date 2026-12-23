@@ -14,10 +14,10 @@ describe("F1: a stray symbol or space inside a CIN", () => {
     ["L17110MH1973PLC01 786", "01786", "The registration number needs 6 digits, but “01786” has 5."],
     ["L17110MH1973P C019786", "PC", "The company type needs 3 letters, but “PC” has 2."],
     ["L17 10MH1973PLC019786", "1710", "The industry code needs 5 digits, but “1710” has 4."],
-    ["L17110__proto__1973PLC019786", "__PROTO__", "The state code needs 2 letters, but “__PROTO__” has 9."],
-    ["L17110MH1973__proto__019786", "__PROTO__", "The company type needs 3 letters, but “__PROTO__” has 9."],
+    ["L17110__proto__1973PLC019786", "__PROTO__", "The state code needs 2 letters, but “__PROTO__” has 5."],
+    ["L17110MH1973__proto__019786", "__PROTO__", "The company type needs 3 letters, but “__PROTO__” has 5."],
     ["L17110<img src=x onerror=alert(1)>1973PLC019786", "<IMG SRC=X ONERROR=ALERT(1)>",
-      "The state code needs 2 letters, but “<IMG SRC=X ONERROR=ALERT(1)>” has 28."],
+      "The state code needs 2 letters, but “<IMG SRC=X ONERROR=ALERT(1)>” has 20."],
   ])("%s", (text, badPart, message) => {
     const result = one(text);
     expect(result).toMatchObject({ status: "invalid", raw: text, errors: [message], facts: null });
@@ -243,5 +243,19 @@ describe("G1: a stray symbol inside an LLPIN", () => {
   test("other LLPINs are unchanged", () => {
     for (const text of ["AAA-0001", "AAB1234", "AAA 0001", "AAA-0001!"]) expect(one(text).status, text).toBe("valid");
     expect(one("AAA-001").errors).toEqual(["An LLPIN ends with 4 digits, but “001” has 3."]);
+  });
+});
+
+describe("G2: a symbol is not counted as a digit or letter", () => {
+  test.each([
+    ["L17110MH1973PLC*019786", "The registration number must be digits 0–9 only, but “*019786” contains “*”."],
+    ["L17110MH1973PLC01#786", "The registration number must be digits 0–9 only, but “01#786” contains “#”."],
+    ["L17110MH1973P#LC019786", "The company type must be letters A–Z only, but “P#LC” contains “#”."],
+    ["L17110MH19#73PLC019786", "The year must be digits 0–9 only, but “19#73” contains “#”."],
+    ["AAA-00#01", "The last 4 characters must be digits 0–9 only, but “00#01” contains “#”."],
+    ["L17110MH1973PLC0197866", "The registration number needs 6 digits, but “0197866” has 7."],
+    ["L17110MH1973PLC*0197866", "The registration number needs 6 digits, but “*0197866” has 7."],
+  ])("%s", (text, message) => {
+    expect(one(text)).toMatchObject({ status: "invalid", raw: text, errors: [message] });
   });
 });
