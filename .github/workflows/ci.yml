@@ -28,7 +28,20 @@ jobs:
       - run: npm run typecheck:e2e
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
+      # Normally takes under a minute. The runner's nearby package server is sometimes very slow,
+      # so stop waiting after 3 minutes and try once more from Ubuntu's main server.
+      - name: Install browsers, with a time limit and one retry
+        run: |
+          install() {
+            sudo env "PATH=$PATH" timeout --kill-after=10s 3m npx playwright install-deps chromium webkit &&
+              timeout --kill-after=10s 2m npx playwright install chromium webkit
+          }
+          if ! install; then
+            echo "::warning::Installing the browsers failed or was too slow. Trying once more."
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt
+            sudo dpkg --configure -a
+            install
+          fi
       - name: Browser tests on laptop and phone sizes
         run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
