@@ -29,3 +29,12 @@ test("TSV keeps tabs and line breaks out of cells", () => {
   expect(rows).toHaveLength(2);
   expect(rows[1]?.split("\t")).toHaveLength(14);
 });
+
+test("several errors are separated by a space", () => {
+  expect(toCsv(check("X17110XX1973PLC019786"))).toContain("but this has “X”. “XX” is not");
+});
+
+test("line breaks inside a cell become one space, and an ordinary = or - is left alone", () => {
+  const results = check("AAA-1234").map((r) => ({ ...r, raw: "a\r\n\tb = c-d" }));
+  expect(toTsv(results).trimEnd().endsWith("\ta b = c-d")).toBe(true);
+});

@@ -10,12 +10,16 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "typecheck:e2e": "tsc -p tests/e2e"
+    "typecheck:e2e": "tsc -p tests/e2e",
+    "test:mutation": "stryker run"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^22.20.8",
+    "fast-check": "^5.0.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

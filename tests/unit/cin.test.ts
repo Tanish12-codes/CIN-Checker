@@ -122,3 +122,40 @@ describe("segments", () => {
     expect(result.segments.map((s) => s.text).join("")).toBe(result.number);
   });
 });
+
+test.each([
+  ["PN", "Maharashtra", "Pune RoC"], ["TZ", "Tamil Nadu", "Coimbatore RoC"], ["DC", "Delhi", "Delhi-II RoC"],
+  ["MR", "Maharashtra", "Mumbai-II RoC"], ["ME", "Maharashtra", "Nagpur RoC"], ["UW", "Uttar Pradesh", "Noida RoC"],
+  ["WR", "West Bengal", "Kolkata-II RoC"],
+])("%s is %s, %s", (code, state, office) => {
+  expect(one(`U17110${code}2026PTC019786`).facts).toMatchObject({ state, office });
+});
+
+test.each(["PLC", "GOI", "SGC", "FLC", "PLN", "GAP", "ULL"])("a listed %s is not unusual", (type) => {
+  expect(one(`L17110MH1973${type}019786`)).toMatchObject({ status: "valid", warnings: [] });
+});
+
+test("warnings say what is unusual", () => {
+  expect(one("L17110MH1973PTC000000").warnings).toEqual([
+    "This is marked listed (L), but “PTC” (Private limited company) cannot offer shares to the public.",
+    "The registration number is 000000, which is unusual.",
+  ]);
+});
+
+test("two wrong characters in one part are both named", () => {
+  expect(one("L1X1Y0MH1973PLC019786").errors).toEqual([
+    "The industry code must be digits 0–9 only, but “1X1Y0” contains “X” and “Y”.",
+  ]);
+});
+
+test("look-alikes in neighbouring parts do not shift the blame", () => {
+  const result = one("L1711OT51973PLC019786");
+  expect(result.segments.filter((s) => s.bad).map((s) => s.text)).toEqual(["1711O", "T5"]);
+  expect(result.suggestion).toBe("L17110TS1973PLC019786");
+});
+
+test("a number that cannot be split is marked as a whole", () => {
+  expect(one("L171101973PLC019786")).toMatchObject({
+    segments: [{ text: "L171101973PLC019786", bad: true }], warnings: [],
+  });
+});

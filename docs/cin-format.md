@@ -54,6 +54,26 @@ and articles. Checked in December 2026.
 - **RoC reorganisation.** Articles cite different notification numbers. We did not read the notification, so
   we cite none.
 
+## Checked against real records
+
+`tests/fixtures` holds CINs from MCA's 2016 company data.
+
+- All 798 well-formed CINs are accepted, and the state decoded from each matches the official state.
+  Fifteen of them get "check": they are marked listed, but have a private or Section 8 type.
+- All 151 malformed CINs are rejected with a specific reason. These are records in the official register, so
+  "not valid" means the number is not correctly formed, not that the company is false.
+- The data is from 2016, so it says nothing about codes added later, such as `LH`, `DC` or `UW`.
+- `LA` is not a known code. The only record found with it is registered in Kerala.
+
+Many malformed records have a 4-digit industry code filled up with a letter, such as `U4223SUP1994PTC016692`. Where that
+letter is a look-alike (here `S`), the suggested `5` may be wrong. A suggestion is only ever a suggestion.
+
+## Text that can be read two ways
+
+- `APR-2000` or `Aug 2023` beside another number is read as a date. On its own it is checked as an LLPIN.
+- `AND 1234` with only a space is read as the word "and". `AND-1234` is checked as an LLPIN.
+- A single digit before a spaced-out CIN (`7 17110 MH ...`) is read as list numbering.
+
 ## Not checked on purpose
 
 - **State or type against year.** A company can move or change type and may keep its original year. So an

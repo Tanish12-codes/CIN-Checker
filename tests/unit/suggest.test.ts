@@ -11,6 +11,7 @@ test.each([
   ["A8C-1234", "ABC-1234"],
   ["AAA-I2B4", "AAA-1284"],
   ["AAA-O186", "AAA-0186"],
+  ["AAA-S186", "AAA-5186"],
 ])("%s suggests %s but stays invalid", (text, suggestion) => {
   const result = one(text);
   expect(result).toMatchObject({ status: "invalid", suggestion, facts: null });

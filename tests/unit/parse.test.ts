@@ -165,3 +165,37 @@ describe("other identifiers", () => {
     expect(numbers(`Ace 2000 Private Limited,${A},Apr 2023,Companies Act 2013,ISO 9001 certified`)).toEqual([A]);
   });
 });
+
+describe("spreadsheet rows", () => {
+  test("a tab is a column edge, so two columns are never joined into one number", () => {
+    expect(one("L17110MH1973PLC\t019786")).toMatchObject({ number: "L17110MH1973PLC", status: "invalid" });
+    expect(one("L17110MH1973PLC 019786").status).toBe("valid");
+  });
+
+  test("other columns are not mistaken for LLPINs", () => {
+    expect(numbers(`${A}\tShop 1234\tAB-12\tUnit 5\tAPR2023\tNov-2023\tAct   2013 rules`)).toEqual([A]);
+  });
+});
+
+test("numbering is skipped only when nothing follows it", () => {
+  expect(check("10.\n 3) \n")).toEqual([]);
+  expect(one("1) hello").raw).toBe("1) hello");
+});
+
+test("a heading with any known words is skipped", () => {
+  expect(check("State\tStatus\tType\tYear\tUnlisted")).toEqual([]);
+});
+
+test.each(["27AAPFU0939F1ZV", "AAPFU0939F", "MUMA12345B", "00012345", "F01234"])(
+  "%s with an extra character is not named as that identifier", (id) => {
+    for (const text of [`7${id}`, `X${id}`, `${id}7`, `${id}X`]) {
+      for (const result of check(text)) expect(result.errors.join(), text).not.toContain("looks like");
+    }
+    expect(one(id).segments).toEqual([{ text: id, bad: true }]);
+    expect(one(id).warnings).toEqual([]);
+  },
+);
+
+test("text without a number has nothing to mark", () => {
+  expect(one("hello")).toMatchObject({ segments: [], warnings: [], suggestion: null });
+});

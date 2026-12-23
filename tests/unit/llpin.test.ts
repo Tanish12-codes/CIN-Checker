@@ -36,3 +36,18 @@ test("segments join back into the number", () => {
     { text: "AAA", bad: false }, { text: "-", bad: false }, { text: "123", bad: true },
   ]);
 });
+
+test("only the wrong half is marked", () => {
+  const badHalf = (text: string) => one(text).segments.filter((s) => s.bad).map((s) => s.text);
+  expect(badHalf("AAAA-1234")).toEqual(["AAAA"]);
+  expect(badHalf("AAA-123")).toEqual(["123"]);
+});
+
+test("the warning names the first letter", () => {
+  expect(one("BAA-1234").warnings).toEqual(["LLPINs so far start with A, but this starts with “B”."]);
+  expect(one("AAA-1234").warnings).toEqual([]);
+});
+
+test("a look-alike in a number typed without a hyphen", () => {
+  expect(one("A8C1234")).toMatchObject({ number: "A8C-1234", suggestion: "ABC-1234" });
+});
