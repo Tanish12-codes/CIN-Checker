@@ -128,7 +128,7 @@ textarea {
 .segment { display: inline-block; max-width: 100%; }
 .segment + .segment { margin-left: 0.4em; }
 .segment.separator, .separator + .segment { margin-left: 0; }
-.bad { background: var(--invalid-tint); color: var(--invalid); box-shadow: inset 0 -2px var(--invalid); padding: 0.125em 0.0625em; }
+.bad { background: var(--invalid-tint); color: var(--invalid); box-shadow: inset 0 -2px var(--invalid); padding: 0 0.0625em; }
 .length, .repeat { color: var(--text); font-size: 0.875rem; }
 .problems { color: var(--invalid); }
 .problems, .warnings, .suggestion { overflow-wrap: anywhere; }

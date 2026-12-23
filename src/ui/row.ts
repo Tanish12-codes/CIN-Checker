@@ -32,7 +32,7 @@ function numberCell(result: Result): HTMLElement {
     if (/^[^\p{L}\p{N}]+$/u.test(text)) part.classList.add("separator");
     number.append(part);
   }
-  if (length > LONGEST_SHOWN) number.append("…");
+  if (length > LONGEST_SHOWN) number.lastElementChild?.append("…");
   cell.append(number);
 
   if (length > LONGEST_SHOWN) {
