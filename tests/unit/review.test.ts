@@ -105,3 +105,60 @@ describe("F3: CINs joined together", () => {
     expect(one("L17110MH1973PLC0197866").errors).toEqual(["The registration number needs 6 digits, but “0197866” has 7."]);
   });
 });
+
+describe("F4: characters from another alphabet or script", () => {
+  // Built from code points, because these look the same as ordinary letters on screen.
+  const cyrillic = { A: "\u0410", C: "\u0421", M: "\u041C" };
+  const greekO = "\u039F";
+  const devanagari = (text: string) => text.replace(/\d/g, (digit) => String.fromCodePoint(0x0966 + Number(digit)));
+  const badParts = (text: string) => one(text).segments.filter((s) => s.bad).map((s) => s.text);
+
+  test("a Cyrillic C in the company type", () => {
+    const text = `L17110MH1973PL${cyrillic.C}019786`;
+    expect(badParts(text)).toEqual([`PL${cyrillic.C}`]);
+    expect(one(text)).toMatchObject({ status: "invalid", errors: [
+      `The company type must be letters A–Z only. In “PL${cyrillic.C}”, the “${cyrillic.C}” looks like C but comes from another alphabet.`,
+    ] });
+  });
+
+  test("a Cyrillic M in the state", () => {
+    const text = `L17110${cyrillic.M}H1973PLC019786`;
+    expect(badParts(text)).toEqual([`${cyrillic.M}H`]);
+    expect(one(text).errors).toEqual([
+      `The state code must be letters A–Z only. In “${cyrillic.M}H”, the “${cyrillic.M}” looks like M but comes from another alphabet.`,
+    ]);
+  });
+
+  test("Cyrillic letters in an LLPIN", () => {
+    const letters = cyrillic.A.repeat(3);
+    expect(badParts(`${letters}-0001`)).toEqual([letters]);
+    expect(one(`${letters}-0001`)).toMatchObject({ status: "invalid", errors: [
+      `The first 3 characters must be letters A–Z only. In “${letters}”, the “${cyrillic.A}” looks like A but comes from another alphabet.`,
+    ] });
+  });
+
+  test("a Greek O at the start of the registration number", () => {
+    const text = `L17110MH1973PLC${greekO}19786`;
+    expect(badParts(text)).toEqual([`${greekO}19786`]);
+    expect(one(text)).toMatchObject({ status: "invalid", suggestion: null, errors: [
+      `The registration number must be digits 0–9 only. In “${greekO}19786”, the “${greekO}” looks like O but comes from another alphabet.`,
+    ] });
+  });
+
+  test("digits of another script", () => {
+    const result = one(devanagari(GOOD));
+    expect(result.status).toBe("invalid");
+    expect(result.errors).toEqual([
+      `The industry code must be typed with the digits 0–9. “${devanagari("17110")}” uses digits from another script.`,
+      `The year must be typed with the digits 0–9. “${devanagari("1973")}” uses digits from another script.`,
+      `The registration number must be typed with the digits 0–9. “${devanagari("019786")}” uses digits from another script.`,
+    ]);
+    expect(one(`AAA-${devanagari("1234")}`).errors[0]).toContain("must be typed with the digits 0–9");
+  });
+
+  test("several look-alikes in one part are all named", () => {
+    expect(one(`L17110${cyrillic.M}\u041D1973PLC019786`).errors[0]).toContain(
+      `the “${cyrillic.M}” looks like M and the “\u041D” looks like H but they come from another alphabet.`,
+    );
+  });
+});

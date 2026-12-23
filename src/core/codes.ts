@@ -83,6 +83,17 @@ export const TYPES: Record<string, TypeInfo> = {
 export const STATE_HINTS: Record<string, string> = { CG: "CT", UK: "UT" };
 export const TYPE_HINTS: Record<string, string> = { PVT: "PTC", LTD: "PLC" };
 
+// Capital letters of other alphabets that look the same as A to Z, written as code points so they can be told apart.
+export const ALPHABET_LOOK_ALIKES: Record<string, string> = {
+  // Cyrillic
+  "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041A": "K", "\u041C": "M", "\u041D": "H", "\u041E": "O",
+  "\u0420": "P", "\u0421": "C", "\u0422": "T", "\u0423": "Y", "\u0425": "X", "\u0406": "I", "\u0408": "J",
+  "\u0405": "S",
+  // Greek
+  "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H", "\u0399": "I", "\u039A": "K",
+  "\u039C": "M", "\u039D": "N", "\u039F": "O", "\u03A1": "P", "\u03A4": "T", "\u03A5": "Y", "\u03A7": "X",
+};
+
 // Other Indian identifiers people paste by mistake.
 export const OTHER_IDS: { name: string; shape: RegExp }[] = [
   { name: "a GSTIN (GST registration number)", shape: /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/ },

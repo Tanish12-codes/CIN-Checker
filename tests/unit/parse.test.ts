@@ -133,7 +133,7 @@ test.each([A, "AAA-1234"])("no damaged form of %s is dropped or passed", (number
 describe("things that are not what they seem", () => {
   test.each([
     ["Greek capitals", "L17110ΜΗ1973PLC019786", "The state code must be letters A–Z only"],
-    ["Hindi digits", "L१७११०MH1973PLC019786", "The industry code must be digits 0–9 only"],
+    ["Hindi digits", "L१७११०MH1973PLC019786", "The industry code must be typed with the digits 0–9"],
     ["a Cyrillic A", "АAA-1234", "The first 3 characters must be letters A–Z"],
   ])("%s are pointed out", (_name, text, message) => {
     const result = one(text);

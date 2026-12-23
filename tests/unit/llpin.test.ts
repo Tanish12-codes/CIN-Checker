@@ -23,8 +23,8 @@ test.each([
   ["AAA-123", "An LLPIN ends with 4 digits, but “123” has 3."],
   ["AAA-12345", "An LLPIN ends with 4 digits, but “12345” has 5."],
   ["AAA-12", "An LLPIN ends with 4 digits, but “12” has 2."],
-  ["A4A-1234", "The first 3 characters must be letters A–Z, but “A4A” contains “4”."],
-  ["AAA-12X4", "The last 4 characters must be digits 0–9, but “12X4” contains “X”."],
+  ["A4A-1234", "The first 3 characters must be letters A–Z only, but “A4A” contains “4”."],
+  ["AAA-12X4", "The last 4 characters must be digits 0–9 only, but “12X4” contains “X”."],
 ])("%s is invalid", (text, message) => {
   expect(one(text)).toMatchObject({ status: "invalid", errors: [message], facts: null, suggestion: null });
 });

@@ -1,6 +1,7 @@
 // Checks one LLPIN. It is a running number, so it says nothing about state, year or listing.
 import type { Checked } from "./cin";
 import { compact } from "./normalise";
+import { wrongCharacterProblem } from "./wrong";
 
 /** Splits into letters and digits: at the typed separator, or else where the letters end. */
 export function splitLlpin(text: string): [string, string] {
@@ -35,12 +36,10 @@ export function checkLlpin(letters: string, digits: string): Checked {
 
 function lettersProblem(letters: string): string | null {
   if (letters.length !== 3) return `An LLPIN starts with 3 letters, but “${letters}” has ${letters.length}.`;
-  const wrong = letters.match(/[^A-Z]/);
-  return wrong ? `The first 3 characters must be letters A–Z, but “${letters}” contains “${wrong[0]}”.` : null;
+  return wrongCharacterProblem("The first 3 characters", letters, "letter");
 }
 
 function digitsProblem(digits: string): string | null {
   if (digits.length !== 4) return `An LLPIN ends with 4 digits, but “${digits}” has ${digits.length}.`;
-  const wrong = digits.match(/[^0-9]/);
-  return wrong ? `The last 4 characters must be digits 0–9, but “${digits}” contains “${wrong[0]}”.` : null;
+  return wrongCharacterProblem("The last 4 characters", digits, "digit");
 }

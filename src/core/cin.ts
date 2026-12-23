@@ -1,6 +1,7 @@
 // Checks one CIN. Input has capital letters and digits only.
 import type { Facts, Segment } from "../contract";
 import { STATES, STATE_HINTS, TYPES, TYPE_HINTS } from "./codes";
+import { wrongCharacterProblem } from "./wrong";
 
 export type Checked = {
   errors: string[];
@@ -120,9 +121,7 @@ function shapeProblem(text: string, partIndex: number): string | null {
   if (text.length !== part.length) {
     return `The ${part.name} needs ${part.length} ${part.unit}s, but “${text}” has ${text.length}.`;
   }
-  const wrong = [...new Set(wrongKind(text, partIndex))];
-  if (wrong.length === 0) return null;
-  return `The ${part.name} must be ${part.unit === "digit" ? "digits 0–9" : "letters A–Z"} only, but “${text}” contains ${wrong.map((c) => `“${c}”`).join(" and ")}.`;
+  return wrongCharacterProblem(`The ${part.name}`, text, part.unit);
 }
 
 function listingProblem(text: string): string | null {

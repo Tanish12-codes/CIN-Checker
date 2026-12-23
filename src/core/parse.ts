@@ -81,7 +81,7 @@ const YEAR_AND_TYPE = new RegExp(`\\d{4}(${TYPE_CODES})`);
 
 // Two to four characters, then up to seven with a digit near the front.
 const ROUGH_LLPIN = new RegExp(
-  BEFORE + ANY + "{2,4}(?:" + GAP + "(?=[OISB]*\\d)|-(?=[A-Z]\\d))" + ANY + "{1,7}(?:-\\d{1,6})?" + AFTER, "gu");
+  BEFORE + ANY + "{2,4}(?:" + GAP + "(?=[OISB]*\\p{Nd})|-(?=[A-Z]\\d))" + ANY + "{1,7}(?:-\\d{1,6})?" + AFTER, "gu");
 
 // Three letters and four digits, allowing for look-alikes.
 const NEAR_LLPIN = new RegExp("^[\\p{L}0158]{3}" + GAP + DIGIT + "{4}$", "u");
@@ -206,7 +206,7 @@ function countLetters(text: string): number {
 }
 
 function countDigits(text: string): number {
-  return text.replace(/\D/g, "").length;
+  return text.replace(/\P{Nd}/gu, "").length; // digits of any script
 }
 
 function blank(text: string): string {
