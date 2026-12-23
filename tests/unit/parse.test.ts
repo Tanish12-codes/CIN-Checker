@@ -78,6 +78,9 @@ describe("several numbers on one line", () => {
     [`AAA-1234 17110MH1973PLC019786`, ["AAA-1234", "17110MH1973PLC019786"]],
     [`${A} aab-12`, [A, "AAB-12"]],
     [`${A} AAA-1234-5678`, [A, "AAA-12345678"]],
+    [`${A} AND-1234`, [A, "AND-1234"]],
+    [`${A} BAC-12345`, [A, "BAC-12345"]],
+    [`${A} L 17110 MH X973 PLC 019786`, [A, "L17110MHX973PLC019786"]],
     [`${A} 0AA-1234`, [A, "0AA-1234"]],
     [`${A} 7110MH1973PLC`, [A, "7110MH1973PLC"]],
     [`${A} L17110MH1973`, [A, "L17110MH1973"]],
@@ -89,6 +92,12 @@ describe("several numbers on one line", () => {
     expect(numbers(`1. L17110MH1973PLC01978 2. ${B}`)).toEqual(["L17110MH1973PLC01978", B]);
     expect(statuses(`1. L17110MH1973PLC01978 2. ${B}`)).toEqual(["invalid", "valid"]);
     expect(one("L17110MH1973PLC01978 2").status).toBe("invalid");
+  });
+
+  test("a line of LLPINs is not read as one CIN", () => {
+    expect(numbers("AAA-1234 AAB-1235 AAC-1236")).toEqual(["AAA-1234", "AAB-1235", "AAC-1236"]);
+    expect(numbers("AAA 1234 AAB 1235 AAC 1236")).toEqual(["AAA-1234", "AAB-1235", "AAC-1236"]);
+    expect(numbers("AA-1234 AAB-123 BAC-12345")).toEqual(["AA-1234", "AAB-123", "BAC-12345"]);
   });
 
   test("two numbers stuck together are not guessed apart", () => {

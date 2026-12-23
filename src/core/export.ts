@@ -30,6 +30,6 @@ function toTable(results: Result[], separator: string): string {
 function toCell(value: string, separator: string): string {
   let cell = value.replace(/[\t\r\n]+/g, " ");
   // A leading apostrophe makes a spreadsheet show the cell as text instead of running it.
-  if (/^\s*[=+\-@＝＋－＠]/.test(cell)) cell = "'" + cell;
+  if (/^[\s\p{C}]*[=+\-@＝＋－＠]/u.test(cell)) cell = "'" + cell;
   return cell.includes('"') || cell.includes(separator) ? `"${cell.replaceAll('"', '""')}"` : cell;
 }

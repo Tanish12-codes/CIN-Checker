@@ -68,12 +68,18 @@ export function checkCin(cin: string, currentYear: number): Checked {
 function splitCin(cin: string): string[] | null {
   const byPosition = splitByPosition(cin);
   if (cin.length === 21 && looksAligned(byPosition)) return byPosition;
-  return splitByRuns(cin) ?? (cin.length === 21 ? byPosition : null);
+  return splitBySoundEnding(cin) ?? splitByRuns(cin) ?? (cin.length === 21 ? byPosition : null);
 }
 
 function splitByPosition(cin: string): string[] {
   let start = 0;
   return PARTS.map((part) => cin.slice(start, (start += part.length)));
+}
+
+/** When the last four parts are sound, the industry code is whatever digits come before them, even none. */
+function splitBySoundEnding(cin: string): string[] | null {
+  const match = /^([LU]?)(\d{0,7})([A-Z]{2})(\d{4})([A-Z]{3})(\d{6})$/.exec(cin);
+  return match ? match.slice(1) : null;
 }
 
 /** Splits where letters change to digits, which works even when a part has the wrong length. */

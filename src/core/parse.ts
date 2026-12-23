@@ -25,10 +25,24 @@ const GOOD_CIN = new RegExp(
   BEFORE + "[LU]" + GAP + repeat("\\d", 5) + GAP + repeat("[A-Z]", 2) + GAP + repeat("\\d", 4) + GAP +
     repeat("[A-Z]", 3) + GAP + "(?:\\d{2} ?\\d{2} ?\\d{2}|\\d{3} \\d{3}|\\d(?: \\d){5})" + AFTER, "gu");
 
+// Real records fill an incomplete industry code with other characters: U.....TG1974PTC001818.
+// L or U and the last four parts are sound, so whatever is between them is the industry code.
+const DAMAGED_INDUSTRY_CODE = new RegExp(
+  BEFORE + "[LU][^\\s|,;]{0,8}?[A-Z]{2}\\d{4}[A-Z]{3}\\d{6}" + AFTER, "gu");
+
 // The same six parts, but each may be too long, too short or contain look-alikes.
 const ROUGH_CIN = new RegExp(
   BEFORE + "[A-Z]{0,2}" + GAP + DIGIT + "{3,7}" + GAP + "[A-Z0-9]{1,3}" + GAP + DIGIT + "{2,5}" + GAP +
     "[A-Z0-9]{1,4}(?:" + GAP + DIGIT + "{1,9}(?:-\\d{1,6})?)?" + AFTER, "gu");
+
+// Six parts with a gap between each: "L 17110 MH X973 PLC 019786". The gaps show where each part ends,
+// so any wrong character is allowed. The industry code must still look like digits.
+const SPACED_CIN = new RegExp(
+  BEFORE + "[LU]" + GAP + "(?=(?:[A-Z]?\\d){3})" +
+    ["{3,7}", "{1,3}", "{2,5}", "{1,4}", "{1,9}"].map((length) => "[A-Z0-9]" + length).join("[ ._/-]{1,5}") + AFTER, "gu");
+
+// "1234 AAB-1235 AAC-1236", from a list of LLPINs, also has the outline of a rough CIN.
+const LLPIN_LIST = new RegExp("^[A-Z]{0,2}" + DIGIT + "{3,5}[A-Z]{3}" + DIGIT + "{3,5}[A-Z]{3}");
 
 const WORD = new RegExp(ANY + "+", "gu");
 const YEAR_AND_TYPE = new RegExp(`\\d{4}(${Object.keys(TYPES).join("|")})`);
@@ -39,7 +53,7 @@ const ROUGH_LLPIN = new RegExp(
 
 // Three letters and four digits, allowing for look-alikes.
 const NEAR_LLPIN = new RegExp("^[\\p{L}0158]{3}" + GAP + DIGIT + "{4}$", "u");
-const HYPHEN_AND_FOUR_DIGITS = new RegExp(`^${ANY}{3,4}-\\d{4}$`, "u");
+const HYPHEN_AND_DIGITS = new RegExp(`^${ANY}{3,4}-\\d{3,5}$`, "u");
 const MONTH_AND_YEAR = /^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[ -]?(19|20)\d\d$/;
 
 export function findNumbers(line: string): Found[] {
@@ -47,7 +61,7 @@ export function findNumbers(line: string): Found[] {
 
   // Each step replaces what it finds with "|", so later steps cannot use it again.
   let rest = line
-    .replace(/(?<![A-Z0-9])(LLPIN|CIN|NO|NUMBER|AND)(?![A-Z0-9])/g, blank)
+    .replace(/(?<![A-Z0-9])(LLPIN|CIN|NO|NUMBER|AND(?! ?[._/-] ?\d))(?![A-Z0-9])/g, blank)
     .replace(/(?<![A-Z0-9])(LLPIN|CIN)(?=[A-Z0-9]*\d)/g, blank);
 
   // Patterns used here must not contain capturing groups, or "start" would be a group instead.
@@ -61,6 +75,8 @@ export function findNumbers(line: string): Found[] {
   }
 
   take(GOOD_CIN, () => ({ kind: "cin", certain: true }));
+  take(DAMAGED_INDUSTRY_CODE, () => ({ kind: "cin", certain: true }));
+  take(SPACED_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   take(ROUGH_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   take(WORD, judgeWord);
   take(ROUGH_LLPIN, (text) => (countLetters(text) >= 2 ? { kind: "llpin", certain: false } : null));
@@ -78,7 +94,9 @@ export function findNumbers(line: string): Found[] {
 }
 
 function isRoughCin(text: string): boolean {
-  return countDigits(text) >= 5 && countLetters(text) >= 2 && !isOtherId(text) && (/^[LU]/.test(text) || text.length >= 15);
+  if (countDigits(text) < 5 || countLetters(text) < 2 || isOtherId(text)) return false;
+  if (/^[LU]/.test(text)) return true;
+  return text.length >= 15 && !LLPIN_LIST.test(text);
 }
 
 /** Judges one unbroken word: another identifier, or a CIN too damaged for ROUGH_CIN to find. */
@@ -99,7 +117,7 @@ function isCertainLlpin(item: Found, rest: string): boolean {
   const amongWords = wordBefore || wordAfter;
 
   if (item.text.startsWith("A")) return !item.text.includes(" ") || !amongWords;
-  return (NEAR_LLPIN.test(item.text) || HYPHEN_AND_FOUR_DIGITS.test(item.text)) && !amongWords;
+  return (NEAR_LLPIN.test(item.text) || HYPHEN_AND_DIGITS.test(item.text)) && !amongWords;
 }
 
 function isBlankOrHeading(line: string): boolean {
