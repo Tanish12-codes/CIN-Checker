@@ -44,8 +44,8 @@ test("every malformed CIN is rejected with a specific reason", () => {
 
 test.each([
   ["U.....TG1974PTC001818", ["The industry code is missing. It needs 5 digits."]],
-  ["U\\5209TG1987PTC007859", ["The industry code needs 5 digits, but “5209” has 4."]],
-  ["U00-00WB1947PTC015116", ["The industry code needs 5 digits, but “0000” has 4."]],
+  ["U\\5209TG1987PTC007859", ["The industry code must be digits 0–9 only, but “\\5209” contains “\\”."]],
+  ["U00-00WB1947PTC015116", ["The industry code must be digits 0–9 only, but “00-00” contains “-”."]],
   ["U45201GJ1994NIL023650", ["“NIL” is not a known company type code."]],
   ["U01407LA1997PTC011730", ["“LA” is not a known state or RoC code."]],
 ])("%s blames the right part", (cin, errors) => {

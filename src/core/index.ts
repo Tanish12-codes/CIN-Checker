@@ -47,11 +47,11 @@ export function checkList(text: string, currentYear: number = yearInIndia()): Re
 type CheckedNumber = Checked & { number: string; suggestion: string | null };
 
 function checkFound(found: Found, currentYear: number): CheckedNumber {
-  const number = compact(found.text);
+  const number = found.parts?.join("") ?? compact(found.text);
 
   switch (found.kind) {
     case "cin": {
-      const checked = checkCin(number, currentYear);
+      const checked = checkCin(number, currentYear, found.parts);
       const suggestion = checked.errors.length > 0 ? suggestCin(number, currentYear) : null;
       return { ...checked, number, suggestion };
     }

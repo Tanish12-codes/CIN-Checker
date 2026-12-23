@@ -9,9 +9,11 @@ export type Found = {
   end: number;
   /** false for something that only matters if the line has nothing better, such as a PAN. */
   certain: boolean;
+  /** The six parts of a CIN, when the search already worked out where they start and end. */
+  parts?: string[];
 };
 
-type Verdict = Pick<Found, "kind" | "certain">;
+type Verdict = Pick<Found, "kind" | "certain" | "parts">;
 
 const GAP = "[ ._/-]{0,5}"; // what may sit between the parts of a number
 const ANY = "[\\p{L}\\p{N}]"; // a letter or digit of any alphabet
@@ -25,10 +27,34 @@ const GOOD_CIN = new RegExp(
   BEFORE + "[LU]" + GAP + repeat("\\d", 5) + GAP + repeat("[A-Z]", 2) + GAP + repeat("\\d", 4) + GAP +
     repeat("[A-Z]", 3) + GAP + "(?:\\d{2} ?\\d{2} ?\\d{2}|\\d{3} \\d{3}|\\d(?: \\d){5})" + AFTER, "gu");
 
-// Real records fill an incomplete industry code with other characters: U.....TG1974PTC001818.
-// L or U and the last four parts are sound, so whatever is between them is the industry code.
-const DAMAGED_INDUSTRY_CODE = new RegExp(
-  BEFORE + "[LU][^\\s|,;]{0,8}?[A-Z]{2}\\d{4}[A-Z]{3}\\d{6}" + AFTER, "gu");
+// A CIN with one damaged part: the other five are sound, so whatever sits in between is that part.
+// This keeps "L17110MH1973P#C019786" and "L17 10MH1973PLC019786" in one piece.
+const SOUND = ["[LU]", "\\d{5}", "[A-Z]{2}", "\\d{4}", "[A-Z]{3}", "\\d{6}"];
+const PART_LENGTHS = [1, 5, 2, 4, 3, 6];
+const STRAY = "[#@$%&!?~^+=*<>\\\\]"; // symbols that are not list bullets, brackets or separators
+
+// Up to 40 characters that do not run into another column or into the start of another CIN.
+const ANYTHING = "(?:(?![LU]\\d{3})[^|,;\\t]){1,40}?";
+
+// What the damaged part may be, by position. "not" lists how it may not start: as a sound part, or with the
+// same kind of character as the part before it. In "19733PLC" the extra 3 belongs to the year, not to the type.
+const not = (start: string) => `(?![ ._/-]*(?:${start}))`;
+const DAMAGED = [
+  STRAY,
+  not("[A-Z][ ._/-]*\\d|\\d{5}(?!\\d)") + `(?:${ANYTHING})?`,
+  not("\\d|[A-Z]{2}(?![A-Z])") + ANYTHING,
+  not("[A-Z]|\\d{4}(?!\\d)") + ANYTHING,
+  not("\\d|[A-Z]{3}(?![A-Z])") + ANYTHING,
+  `(?:\\d{0,6}[^\\p{L}\\p{N}\\s|,;-]+\\d{1,6}|\\d{0,5}${STRAY}|\\d{1,4} \\d{1,4}(?![.)]))`,
+];
+const DAMAGED_CINS = DAMAGED.map((damaged, index) => {
+  const before = SOUND.slice(0, index).join(GAP);
+  const after = SOUND.slice(index + 1).join(GAP);
+  return {
+    find: new RegExp(BEFORE + before + damaged + after + AFTER, "gu"),
+    split: new RegExp(`^(?<before>${before})(?<damaged>${damaged})(?<after>${after})$`, "u"),
+  };
+});
 
 // The same six parts, but each may be too long, too short or contain look-alikes.
 const ROUGH_CIN = new RegExp(
@@ -75,7 +101,11 @@ export function findNumbers(line: string): Found[] {
   }
 
   take(GOOD_CIN, () => ({ kind: "cin", certain: true }));
-  take(DAMAGED_INDUSTRY_CODE, () => ({ kind: "cin", certain: true }));
+  // The industry code (1) comes last: it may be empty, so "UTX 1850 PTC 000000" alone would match it.
+  for (const index of [2, 3, 4, 5, 0, 1]) {
+    const pattern = DAMAGED_CINS[index];
+    if (pattern) take(pattern.find, (text) => judgeDamagedCin(text, pattern.split, index));
+  }
   take(SPACED_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   take(ROUGH_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   take(WORD, judgeWord);
@@ -91,6 +121,39 @@ export function findNumbers(line: string): Found[] {
   if (best.length > 0) return best.sort((a, b) => a.start - b.start);
   if (isBlankOrHeading(line)) return [];
   return [{ kind: "text", text: line, start: 0, end: line.length, certain: false }];
+}
+
+/** Splits a CIN around its damaged part, unless that part looks like words or a second number. */
+function judgeDamagedCin(text: string, split: RegExp, index: number): Verdict | null {
+  const groups = split.exec(text)?.groups;
+  const length = PART_LENGTHS[index] ?? 0;
+  const damaged = tidyDamagedPart(groups?.damaged ?? "");
+
+  const hasSymbol = /[^\p{L}\p{N} ._/-]/u.test(damaged);
+  if (damaged.includes(" ") && !hasSymbol && compact(damaged).length > length) return null;
+  if (index === 5 && !hasSymbol && compact(damaged).length >= length) return null; // "01978 2" is not 019782
+  if (countDigits(damaged) > (index === 1 || index === 5 ? 12 : 4)) return null;
+
+  const typed = hasSymbol ? damaged : damaged.replaceAll(" ", "");
+  return { kind: "cin", certain: true, parts: [...soundParts(groups?.before, 0), typed, ...soundParts(groups?.after, index + 1)] };
+}
+
+/** Removes one separator from each end, as in "-MH-". Doubled ones, as in "__proto__", were typed on purpose. */
+function tidyDamagedPart(text: string): string {
+  if (/^[ ._/-]*$/.test(text)) return ""; // only filler, as in "U.....TG1974PTC001818"
+  return text.replace(/^ *[._/-]?(?![._/-]) */, "").replace(/ *(?<![._/-])[._/-]? *$/, "");
+}
+
+/** Cuts the sound parts on one side of the damage, starting with the part at firstIndex. */
+function soundParts(text = "", firstIndex: number): string[] {
+  const parts: string[] = [];
+  let rest = compact(text);
+  for (const length of PART_LENGTHS.slice(firstIndex)) {
+    if (rest === "") break;
+    parts.push(rest.slice(0, length));
+    rest = rest.slice(length);
+  }
+  return parts;
 }
 
 function isRoughCin(text: string): boolean {

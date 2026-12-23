@@ -20,8 +20,9 @@ const PARTS = [
   { name: "registration number", length: 6, unit: "digit" },
 ] as const;
 
-export function checkCin(cin: string, currentYear: number): Checked {
-  const parts = splitCin(cin);
+/** Pass the parts if they are already known. Otherwise they are worked out from the number. */
+export function checkCin(cin: string, currentYear: number, knownParts?: string[]): Checked {
+  const parts = knownParts ?? splitCin(cin);
   if (!parts) {
     const error = `A CIN has 21 characters, but this has ${cin.length.toLocaleString("en-IN")}. Its parts could not be told apart.`;
     return { errors: [error], warnings: [], segments: [{ text: cin, bad: true }], facts: null };
