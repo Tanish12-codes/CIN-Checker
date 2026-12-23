@@ -11,6 +11,8 @@ export type Found = {
   certain: boolean;
 };
 
+type Verdict = Pick<Found, "kind" | "certain">;
+
 const GAP = "[ ._/-]{0,5}"; // what may sit between the parts of a number
 const ANY = "[\\p{L}\\p{N}]"; // a letter or digit of any alphabet
 const BEFORE = `(?<!${ANY})`;
@@ -33,7 +35,7 @@ const YEAR_AND_TYPE = new RegExp(`\\d{4}(${Object.keys(TYPES).join("|")})`);
 
 // Two to four characters, then up to seven with a digit near the front.
 const ROUGH_LLPIN = new RegExp(
-  BEFORE + ANY + "{2,4}" + "(?:" + GAP + "(?=[OISB]*\\d)|-(?=[A-Z]\\d))" + ANY + "{1,7}(?:-\\d{1,6})?" + AFTER, "gu");
+  BEFORE + ANY + "{2,4}(?:" + GAP + "(?=[OISB]*\\d)|-(?=[A-Z]\\d))" + ANY + "{1,7}(?:-\\d{1,6})?" + AFTER, "gu");
 
 // Three letters and four digits, allowing for look-alikes.
 const NEAR_LLPIN = new RegExp("^[\\p{L}0158]{3}" + GAP + DIGIT + "{4}$", "u");
@@ -48,11 +50,10 @@ export function findNumbers(line: string): Found[] {
     .replace(/(?<![A-Z0-9])(LLPIN|CIN|NO|NUMBER|AND)(?![A-Z0-9])/g, blank)
     .replace(/(?<![A-Z0-9])(LLPIN|CIN)(?=[A-Z0-9]*\d)/g, blank);
 
-  function take(pattern: RegExp, judge: (text: string, start: number) => Omit<Found, "text" | "start" | "end"> | null) {
-    rest = rest.replace(pattern, (...args: unknown[]) => {
-      const text = String(args[0]);
-      const start = args.find((arg) => typeof arg === "number") as number;
-      const verdict = judge(text, start);
+  // Patterns used here must not contain capturing groups, or "start" would be a group instead.
+  function take(pattern: RegExp, judge: (text: string) => Verdict | null) {
+    rest = rest.replace(pattern, (text: string, start: number) => {
+      const verdict = judge(text);
       if (!verdict) return text;
       found.push({ ...verdict, text, start, end: start + text.length });
       return blank(text);
@@ -81,7 +82,7 @@ function isRoughCin(text: string): boolean {
 }
 
 /** Judges one unbroken word: another identifier, or a CIN too damaged for ROUGH_CIN to find. */
-function judgeWord(word: string): { kind: "cin" | "other"; certain: boolean } | null {
+function judgeWord(word: string): Verdict | null {
   if (isOtherId(word)) return { kind: "other", certain: false };
   if (/^[LU]\d{3}/.test(word)) return { kind: "cin", certain: true };
   if (countDigits(word) < 5 || countLetters(word) < 2) return null;
