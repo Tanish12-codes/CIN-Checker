@@ -44,16 +44,23 @@ What happens when someone types:
 
 `src/ui/replace.ts` applies a suggestion to one number only. All text from the user is written with `textContent`, never as HTML.
 
-## Two lanes
+## How the work was organised
 
-The project was built in two parallel lanes, each in its own git worktree and branch.
+The work was split between four separate AI sessions, each with one job. I wrote the briefs, passed findings between sessions and approved what went into `main`.
 
-| Lane | Branch | Owns |
+| Session | Job | Owns |
 | --- | --- | --- |
-| A | `lane-a` | The contract, the logic, unit tests and the format notes in `docs/` |
-| B | `lane-b` | Design, page, browser tests, continuous integration and hosting |
+| Lane A | Logic | The contract, the logic, unit tests and the format notes in `docs/` |
+| Lane B | Page | Design, page, browser tests, continuous integration and hosting |
+| Independent checker | Tries to break the live page | No code. It reports findings only |
+| Research and documentation | Gathers background information and helps with documentation | No code |
 
-The contract was committed first. Lane B then built the page against stand-in data in the same shape, and replaced it with the real logic at the merge.
+1. **Agree on the contract.** `src/contract.ts` was committed first, so both lanes could work at the same time on their own branches.
+2. **Build in parallel.** Lane B built the page against stand-in data in the same shape, and replaced it with the real logic at the merge.
+3. **Check independently.** The checker tested the live page with difficult input and reported seven findings, F1 to F7.
+4. **Fix and prove.** Each finding went to the lane that owns that part of the code. Each has its own commit, named after its ID, with tests. F1 to F5 went to Lane A, F6 and F7 to Lane B.
+
+Each lane kept to its own files, with one exception: the F5 fix in Lane A also needed a small change to the page and a browser test.
 
 ## Design decisions
 
