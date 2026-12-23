@@ -11,6 +11,9 @@ export type Checked = {
 
 const OLDEST_YEAR = 1850; // India's first companies law
 
+// The first four parts of a CIN, used to notice two CINs typed without a gap.
+const CIN_START = /[LU]\d{5}[A-Z]{2}\d{4}/g;
+
 const PARTS = [
   { name: "listing letter", length: 1, unit: "letter" },
   { name: "industry code", length: 5, unit: "digit" },
@@ -22,6 +25,13 @@ const PARTS = [
 
 /** Pass the parts if they are already known. Otherwise they are worked out from the number. */
 export function checkCin(cin: string, currentYear: number, knownParts?: string[]): Checked {
+  const starts = cin.match(CIN_START)?.length ?? 0;
+  if (starts > 1) {
+    const count = starts === 2 ? "two" : "several";
+    const error = `This looks like ${count} CINs joined together. Put each one on its own line.`;
+    return { errors: [error], warnings: [], segments: [{ text: cin, bad: true }], facts: null };
+  }
+
   const parts = knownParts ?? splitCin(cin);
   if (!parts) {
     const error = `A CIN has 21 characters, but this has ${cin.length.toLocaleString("en-IN")}. Its parts could not be told apart.`;

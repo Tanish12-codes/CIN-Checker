@@ -85,3 +85,23 @@ describe("F2: a CIN split over two lines", () => {
     for (const text of ["7AAA1234", "3AB12345", "12AB3456", "1ABC123"]) expect(one(text).errors.join(" ")).not.toContain("“”");
   });
 });
+
+describe("F3: CINs joined together", () => {
+  const SECOND = "L85110KA1981PLC013115";
+  const TWO = "This looks like two CINs joined together. Put each one on its own line.";
+
+  test("two CINs", () => {
+    expect(one(GOOD + SECOND)).toMatchObject({ status: "invalid", number: GOOD + SECOND, errors: [TWO] });
+    expect(one("L17110MH1973PLC01978" + SECOND).errors).toEqual([TWO]);
+  });
+
+  test("three CINs", () => {
+    expect(one(GOOD + SECOND + GOOD).errors).toEqual([
+      "This looks like several CINs joined together. Put each one on its own line.",
+    ]);
+  });
+
+  test("one digit too many is still a registration number problem", () => {
+    expect(one("L17110MH1973PLC0197866").errors).toEqual(["The registration number needs 6 digits, but “0197866” has 7."]);
+  });
+});
