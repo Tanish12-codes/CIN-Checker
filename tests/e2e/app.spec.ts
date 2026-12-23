@@ -47,6 +47,32 @@ test("the empty page explains a CIN", async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
+test("a slim header names the tool and links to FileSure without looking official", async ({ page }) => {
+  const header = page.getByRole("banner");
+  await expect(header.getByText("CIN and LLPIN checker")).toBeVisible();
+  await expect(header.getByRole("link", { name: "filesure.in" })).toHaveAttribute("href", "https://www.filesure.in/");
+  await expect(header.locator("img, svg")).toHaveCount(0);
+  expect((await page.locator(".bar").boundingBox())?.height).toBeLessThanOrEqual(48);
+  await expect(page.getByText("Not an official FileSure page.")).toBeVisible();
+});
+
+test("the empty box shows a readable example that is not checked", async ({ page }) => {
+  await expect(page.getByText("CINs or LLPINs, one per line")).toBeVisible();
+  await expect(box(page)).toHaveAttribute("placeholder", `For example:\n${LISTED}\nAAA-0001`);
+  await expect(box(page)).toHaveValue("");
+  await expect(rows(page)).toHaveCount(0);
+  const contrast = await box(page).evaluate((node) => {
+    const light = (color: string) => {
+      const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const example = getComputedStyle(node, "::placeholder");
+    if (example.opacity !== "1") return 0;
+    return (light(getComputedStyle(node).backgroundColor) + 0.05) / (light(example.color) + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
 test("a mixed list shows status in words, facts and errors", async ({ page }) => {
   await enter(page, [LISTED, UNLISTED, BAD_STATE, LLP].join("\n"));
   await expect(rows(page)).toHaveCount(4);
@@ -276,7 +302,7 @@ test("accessible in every main state, with large enough targets", async ({ page 
   await enter(page, [LISTED, TYPO, BAD_STATE, LLP, LISTED].join("\n"));
   await page.locator("#reference summary").click();
   await audit();
-  const small = await page.locator("button:visible, summary:visible").evaluateAll((nodes) =>
+  const small = await page.locator("button:visible, summary:visible, a:visible").evaluateAll((nodes) =>
     nodes.filter((node) => { const r = node.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((node) => node.textContent),
   );
   expect(small).toEqual([]);

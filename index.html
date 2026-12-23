@@ -24,9 +24,15 @@
   </head>
   <body>
     <div id="app">
-      <header class="intro">
-        <h1>Check CINs and LLPINs</h1>
-        <p>Paste a list to see what each number means and what is wrong with it.</p>
+      <header>
+        <div class="bar">
+          <p>CIN and LLPIN checker</p>
+          <a class="link" href="https://www.filesure.in/">filesure.in</a>
+        </div>
+        <div class="intro">
+          <h1>Check CINs and LLPINs</h1>
+          <p>Paste a list to see what each number means and what is wrong with it.</p>
+        </div>
       </header>
 
       <main class="layout">
@@ -48,6 +54,7 @@
               autocapitalize="characters"
               autocorrect="off"
               aria-describedby="privacy"
+              placeholder="For example:&#10;L17110MH1973PLC019786&#10;AAA-0001"
             ></textarea>
             <p class="privacy" id="privacy">Numbers are checked in your browser. They are not uploaded.</p>
             <div class="buttons">

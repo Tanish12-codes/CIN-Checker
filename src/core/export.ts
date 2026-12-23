@@ -1,14 +1,17 @@
 // Turns results into CSV (for a file) and TSV (for pasting into a spreadsheet).
-import type { Result } from "../contract";
+import type { Result, Status } from "../contract";
 
 const HEADINGS = [
-  "Line", "Number", "Format", "Kind", "Listing", "State", "RoC office", "Year", "Type",
+  "Line", "Number", "Status", "Kind", "Listing", "State", "RoC office", "Year", "Type",
   "Errors", "Warnings", "Suggestion", "Repeat of line", "Original text",
 ];
 
+// The same words as on the page.
+const STATUS_WORDS: Record<Status, string> = { valid: "Valid", check: "Check", invalid: "Not valid" };
+
 function toRow(r: Result): string[] {
   return [
-    r.line, r.number, r.status, r.facts?.kind, r.facts?.listing, r.facts?.state, r.facts?.office, r.facts?.year,
+    r.line, r.number, STATUS_WORDS[r.status], r.facts?.kind, r.facts?.listing, r.facts?.state, r.facts?.office, r.facts?.year,
     r.facts?.type, r.errors.join(" "), r.warnings.join(" "), r.suggestion, r.repeatOf, r.raw,
   ].map((value) => String(value ?? ""));
 }

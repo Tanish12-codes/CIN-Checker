@@ -112,6 +112,9 @@ const NEAR_LLPIN = new RegExp("^[\\p{L}0158]{3}" + GAP + DIGIT + "{4}$", "u");
 const HYPHEN_AND_DIGITS = new RegExp(`^${ANY}{3,4}-(?:\\d|${STRAY}){3,5}$`, "u");
 const MONTH_AND_YEAR = /^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[ -]?(19|20)\d\d$/;
 
+// A blank line, a drawn line such as "---" or "|---|---|", an empty spreadsheet row, or a bullet on its own.
+const SEPARATOR = /^[\s\-_=*.~#+|:;,'"/\\•·\u2500-\u257F]*$/;
+
 export function findNumbers(line: string): Found[] {
   const found: Found[] = [];
 
@@ -235,6 +238,7 @@ function isCertainLlpin(item: Found, rest: string): boolean {
 function isBlankOrHeading(line: string): boolean {
   if (/^\s*\d{1,5}[.)]\s*$/.test(line)) return true; // numbering with nothing after it
   const words = line.match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length === 0) return SEPARATOR.test(line);
   return words.every((word) => HEADING_WORDS.has(word));
 }
 
