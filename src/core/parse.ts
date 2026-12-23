@@ -3,7 +3,8 @@ import { HEADING_WORDS, OTHER_IDS, TYPES } from "./codes";
 import { compact } from "./normalise";
 
 export type Found = {
-  kind: "cin" | "ending" | "llpin" | "other" | "text"; // "ending" is the second half of a CIN cut in two
+  /** "joined" is a CIN and an LLPIN with no gap. "ending" is the second half of a CIN cut in two. */
+  kind: "cin" | "llpin" | "joined" | "ending" | "other" | "text";
   text: string;
   start: number;
   end: number;
@@ -31,6 +32,11 @@ const GOOD_CIN = new RegExp(
 // This keeps "L17110MH1973P#C019786" and "L17 10MH1973PLC019786" in one piece.
 const SOUND = ["[LU]", "\\d{5}", "[A-Z]{2}", "\\d{4}", "[A-Z]{3}", "\\d{6}"];
 const PART_LENGTHS = [1, 5, 2, 4, 3, 6];
+
+// A CIN and an LLPIN with no gap between them, in either order.
+const LLPIN = "[A-Z]{3}-?\\d{4}";
+const JOINED = new RegExp(`${BEFORE}(?:${SOUND.join("")}${LLPIN}|${LLPIN}${SOUND.join("")})${AFTER}`, "gu");
+
 const STRAY = "[#@$%&!?~^+=*<>\\\\]"; // symbols that are not list bullets, brackets or separators
 
 // Up to 40 characters that do not run into another column or into the start of another CIN.
@@ -124,6 +130,7 @@ export function findNumbers(line: string): Found[] {
     });
   }
 
+  take(JOINED, () => ({ kind: "joined", certain: true }));
   take(GOOD_CIN, () => ({ kind: "cin", certain: true }));
   // The industry code (1) comes last: it may be empty, so "UTX 1850 PTC 000000" alone would match it.
   for (const index of [2, 3, 4, 5, 0, 1]) {

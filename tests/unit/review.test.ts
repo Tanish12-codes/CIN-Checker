@@ -259,3 +259,21 @@ describe("G2: a symbol is not counted as a digit or letter", () => {
     expect(one(text)).toMatchObject({ status: "invalid", raw: text, errors: [message] });
   });
 });
+
+describe("G3: a CIN and an LLPIN joined together", () => {
+  test.each([`${GOOD}AAA-0001`, `${GOOD}AAA0001`, `AAA-0001${GOOD}`])("%s", (text) => {
+    expect(one(text)).toMatchObject({
+      status: "invalid", raw: text, number: text, segments: [{ text, bad: true }], suggestion: null,
+      errors: ["This looks like a CIN and an LLPIN joined together. Put each one on its own line."],
+    });
+  });
+
+  test("with a gap they are still two valid numbers", () => {
+    expect(statuses(`${GOOD} AAA-0001`)).toEqual(["valid", "valid"]);
+    expect(statuses(`${GOOD}/AAA-0001`)).toEqual(["valid", "valid"]);
+  });
+
+  test("numbers beside it are still found", () => {
+    expect(numbers(`${GOOD}AAA-0001, AAB-1234`)).toEqual([`${GOOD}AAA-0001`, "AAB-1234"]);
+  });
+});

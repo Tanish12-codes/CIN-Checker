@@ -73,6 +73,8 @@ function checkFound(found: Found, raw: string, currentYear: number): CheckedNumb
       const suggestion = checked.errors.length > 0 ? suggestLlpin(letters, digits) : null;
       return { ...checked, number: `${letters}-${digits}`, suggestion };
     }
+    case "joined":
+      return notANumber(raw, "This looks like a CIN and an LLPIN joined together. Put each one on its own line.");
     case "ending":
       return notANumber(raw, "This looks like part of a CIN. A CIN has 21 characters and must be on one line.");
     case "other": {
