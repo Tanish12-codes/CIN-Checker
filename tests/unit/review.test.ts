@@ -185,3 +185,40 @@ describe("F5: input without any number", () => {
     expect(one(`CIN\n---\n\n${GOOD}\n...\n😀\n2.`)).toMatchObject({ number: GOOD, status: "valid" });
   });
 });
+
+describe("stray symbols in several parts of one CIN", () => {
+  test("each damaged part is blamed, and only those", () => {
+    const result = one("L17110M#1973P#C019786");
+    expect(result).toMatchObject({ status: "invalid", number: "L17110M#1973P#C019786", raw: "L17110M#1973P#C019786" });
+    expect(result.errors).toEqual([
+      "The state code must be letters A–Z only, but “M#” contains “#”.",
+      "The company type must be letters A–Z only, but “P#C” contains “#”.",
+    ]);
+  });
+
+  test("any two characters replaced by “#”", () => {
+    const partOf = (index: number) => [1, 6, 8, 12, 15, 21].findIndex((end) => index < end);
+    for (let i = 0; i < GOOD.length; i++) {
+      for (let j = i + 1; j < GOOD.length; j++) {
+        const text = [...GOOD].map((char, index) => (index === i || index === j ? "#" : char)).join("");
+        const result = one(text);
+        expect(result, text).toMatchObject({ status: "invalid", number: text, raw: text });
+        const bad = result.segments.flatMap((segment, index) => (segment.bad ? [index] : []));
+        expect(bad, text).toEqual([...new Set([partOf(i), partOf(j)])]);
+        expect(result.errors.join(" "), text).not.toContain("missing");
+      }
+    }
+  });
+
+  test("three damaged parts, extra symbols and spaced parts", () => {
+    expect(one("L171#0MH19#3PLC01#786").errors).toHaveLength(3);
+    expect(one("L17110M#H1973PL#C019786").segments.map((s) => s.text)).toEqual(["L", "17110", "M#H", "1973", "PL#C", "019786"]);
+    expect(one("L 17110 M# 1973 P#C 019786").errors).toHaveLength(2);
+  });
+
+  test("numbers beside it are still found", () => {
+    expect(numbers(`1. L17110M#1973P#C019786, ${GOOD} AAB-1234`)).toEqual(["L17110M#1973P#C019786", GOOD, "AAB-1234"]);
+    expect(numbers("L17110M#1973P#C019786 L85110K#1981P#C013115")).toEqual(["L17110M#1973P#C019786", "L85110K#1981P#C013115"]);
+    expect(numbers("L00000AN1850PTC000000 & 00000AN1850PTC000000")).toEqual(["L00000AN1850PTC000000", "00000AN1850PTC000000"]);
+  });
+});

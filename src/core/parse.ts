@@ -40,12 +40,12 @@ const ANYTHING = "(?:(?![LU]\\d{3})[^|,;\\t]){1,40}?";
 // same kind of character as the part before it. In "19733PLC" the extra 3 belongs to the year, not to the type.
 const not = (start: string) => `(?![ ._/-]*(?:${start}))`;
 const DAMAGED = [
-  STRAY,
+  STRAY + "(?! )", // in "AAA-0001 & 17110MH..." the "&" is not a first letter
   not("[A-Z][ ._/-]*\\d|\\d{5}(?!\\d)") + `(?:${ANYTHING})?`,
   not("\\d|[A-Z]{2}(?![A-Z])") + ANYTHING,
   not("[A-Z]|\\d{4}(?!\\d)") + ANYTHING,
   not("\\d|[A-Z]{3}(?![A-Z])") + ANYTHING,
-  `(?:\\d{0,6}[^\\p{L}\\p{N}\\s|,;-]+\\d{1,6}|\\d{0,5}${STRAY}|\\d{1,4} \\d{1,4}(?![.)]))`,
+  `(?:\\d{0,6}[^\\p{L}\\p{N}\\s|,;-]+\\d{1,6}(?!${STRAY})|\\d{0,5}${STRAY}(?!${STRAY})|\\d{1,4} \\d{1,4}(?![.)]))`,
 ];
 const DAMAGED_CINS = DAMAGED.map((damaged, index) => {
   const before = SOUND.slice(0, index).join(GAP);
@@ -55,6 +55,20 @@ const DAMAGED_CINS = DAMAGED.map((damaged, index) => {
     split: new RegExp(`^(?<before>${before})(?<damaged>${damaged})(?<after>${after})$`, "u"),
   };
 });
+
+// A CIN with symbols in several parts, such as "L17110M#1973P#C019786". Each part may hold symbols and be
+// one character short or two too long, but the exact length is tried first.
+const WITH_SYMBOLS = [
+  `(?:[LU]|${STRAY}(?! ))`,
+  ...PART_LENGTHS.slice(1).map((length, index) => {
+    const char = `(?:${index % 2 === 0 ? "\\d" : "[A-Z]"}|${STRAY})`; // digits and letters take turns
+    return `(?:${char}{${length}}|${char}{${length - 1},${length + 2}})`;
+  }),
+];
+const SYMBOLS_CIN = {
+  find: new RegExp(BEFORE + WITH_SYMBOLS.join(GAP) + AFTER, "gu"),
+  split: new RegExp(`^${WITH_SYMBOLS.map((part) => `(${part})`).join(GAP)}$`, "u"),
+};
 
 // The same six parts, but each may be too long, too short or contain look-alikes.
 const ROUGH_CIN = new RegExp(
@@ -112,6 +126,7 @@ export function findNumbers(line: string): Found[] {
     const pattern = DAMAGED_CINS[index];
     if (pattern) take(pattern.find, (text) => judgeDamagedCin(text, pattern.split, index));
   }
+  take(SYMBOLS_CIN.find, judgeCinWithSymbols);
   take(SPACED_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   take(ROUGH_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   // One or two letters and six digits may be something else, such as "T 400001", so those are less certain.
@@ -144,6 +159,13 @@ function judgeDamagedCin(text: string, split: RegExp, index: number): Verdict | 
 
   const typed = hasSymbol ? damaged : damaged.replaceAll(" ", "");
   return { kind: "cin", certain: true, parts: [...soundParts(groups?.before, 0), typed, ...soundParts(groups?.after, index + 1)] };
+}
+
+/** Leaves a CIN without symbols, or with too few digits and letters, to the later steps. */
+function judgeCinWithSymbols(text: string): Verdict | null {
+  if (!new RegExp(STRAY).test(text) || countDigits(text) < 5 || countLetters(text) < 2) return null;
+  const parts = SYMBOLS_CIN.split.exec(text)?.slice(1);
+  return parts ? { kind: "cin", certain: true, parts } : null;
 }
 
 /** Removes one separator from each end, as in "-MH-". Doubled ones, as in "__proto__", were typed on purpose. */
