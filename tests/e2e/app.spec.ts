@@ -80,6 +80,13 @@ test("a suggestion replaces only that number, and can be undone", async ({ page 
   await expect(box(page)).toHaveValue(before);
 });
 
+test("a suggestion finds the right number among several, whatever the line breaks", async ({ page }) => {
+  await enter(page, `${LISTED}\u2028${TYPO} and ${TYPO}\n${LLP}`);
+  await expect(rows(page)).toHaveCount(4);
+  await rows(page).nth(2).getByRole("button", { name: /Use this number/ }).click();
+  await expect(box(page)).toHaveValue(`${LISTED}\u2028${TYPO} and ${LISTED}\n${LLP}`);
+});
+
 test("example, clear and undo", async ({ page }) => {
   await page.getByRole("button", { name: "Try an example" }).click();
   await expect(rows(page)).not.toHaveCount(0);

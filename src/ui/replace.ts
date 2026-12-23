@@ -7,8 +7,10 @@ import type { Result } from "../contract";
  * text no longer matches the results.
  */
 export function replaceNumber(text: string, results: Result[], target: Result, replacement: string): string | null {
-  const lines = text.split("\n");
-  const line = lines[target.line - 1];
+  // Same line breaks as checkList. The brackets keep each break in the list, so lines are at even positions.
+  const pieces = text.split(/(\r\n|[\n\r\u2028\u2029])/);
+  const at = (target.line - 1) * 2;
+  const line = pieces[at];
   if (line === undefined || target.raw === "") return null;
 
   let from = 0;
@@ -18,8 +20,8 @@ export function replaceNumber(text: string, results: Result[], target: Result, r
     if (start < 0) return null;
     from = start + result.raw.length;
     if (result.id === target.id) {
-      lines[target.line - 1] = line.slice(0, start) + replacement + line.slice(from);
-      return lines.join("\n");
+      pieces[at] = line.slice(0, start) + replacement + line.slice(from);
+      return pieces.join("");
     }
   }
   return null;
