@@ -1,5 +1,6 @@
 import type { Report, Result, Status } from "../contract";
-import { checkList, states, toCsv, toTsv, types } from "./fixtures";
+import { checkList, toCsv, toTsv } from "../core";
+import { STATES, TYPES } from "../core/codes";
 import { fillCodes } from "./reference";
 import { replaceNumber } from "./replace";
 import { createRow } from "./row";
@@ -255,8 +256,11 @@ export function mountApp(root: HTMLElement): void {
     exportStatus.textContent = `Downloaded ${exported(list.length)} as cin-llpin-results.csv.`;
   });
 
-  fillCodes(find("state-codes"), states);
-  fillCodes(find("type-codes"), types);
+  fillCodes(
+    find("state-codes"),
+    Object.entries(STATES).map(([code, { state, office }]) => ({ code, name: office ? `${state} (${office})` : state })),
+  );
+  fillCodes(find("type-codes"), Object.entries(TYPES).map(([code, { name }]) => ({ code, name })));
 
   // Some browsers restore typed text after a reload.
   if (input.value !== "") checkNow();
