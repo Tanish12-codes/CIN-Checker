@@ -47,6 +47,15 @@ test("the empty page explains a CIN", async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
+test("a slim header names the tool and links to FileSure without looking official", async ({ page }) => {
+  const header = page.getByRole("banner");
+  await expect(header.getByText("CIN and LLPIN checker")).toBeVisible();
+  await expect(header.getByRole("link", { name: "filesure.in" })).toHaveAttribute("href", "https://www.filesure.in/");
+  await expect(header.locator("img, svg")).toHaveCount(0);
+  expect((await page.locator(".bar").boundingBox())?.height).toBeLessThanOrEqual(48);
+  await expect(page.getByText("Not an official FileSure page.")).toBeVisible();
+});
+
 test("the empty box shows a readable example that is not checked", async ({ page }) => {
   await expect(page.getByText("CINs or LLPINs, one per line")).toBeVisible();
   await expect(box(page)).toHaveAttribute("placeholder", `For example:\n${LISTED}\nAAA-0001`);
@@ -293,7 +302,7 @@ test("accessible in every main state, with large enough targets", async ({ page 
   await enter(page, [LISTED, TYPO, BAD_STATE, LLP, LISTED].join("\n"));
   await page.locator("#reference summary").click();
   await audit();
-  const small = await page.locator("button:visible, summary:visible").evaluateAll((nodes) =>
+  const small = await page.locator("button:visible, summary:visible, a:visible").evaluateAll((nodes) =>
     nodes.filter((node) => { const r = node.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((node) => node.textContent),
   );
   expect(small).toEqual([]);
