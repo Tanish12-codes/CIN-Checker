@@ -3,7 +3,7 @@ import { HEADING_WORDS, OTHER_IDS, TYPES } from "./codes";
 import { compact } from "./normalise";
 
 export type Found = {
-  kind: "cin" | "llpin" | "other" | "text";
+  kind: "cin" | "ending" | "llpin" | "other" | "text"; // "ending" is the second half of a CIN cut in two
   text: string;
   start: number;
   end: number;
@@ -70,8 +70,14 @@ const SPACED_CIN = new RegExp(
 // "1234 AAB-1235 AAC-1236", from a list of LLPINs, also has the outline of a rough CIN.
 const LLPIN_LIST = new RegExp("^[A-Z]{0,2}" + DIGIT + "{3,5}[A-Z]{3}" + DIGIT + "{3,5}[A-Z]{3}");
 
+// The end of a CIN that was cut in two, such as "3PLC019786" or "C019786".
+const TYPE_CODES = Object.keys(TYPES).join("|");
+const TYPE_ENDINGS = Object.keys(TYPES).flatMap((type) => [type, type.slice(1), type.slice(2)]).join("|");
+const CIN_ENDING = new RegExp(
+  `${BEFORE}(?:(?:[A-Z]?\\d{4}|\\d{1,3})(?:${TYPE_CODES})|${TYPE_ENDINGS}) ?\\d{6}${AFTER}`, "gu");
+
 const WORD = new RegExp(ANY + "+", "gu");
-const YEAR_AND_TYPE = new RegExp(`\\d{4}(${Object.keys(TYPES).join("|")})`);
+const YEAR_AND_TYPE = new RegExp(`\\d{4}(${TYPE_CODES})`);
 
 // Two to four characters, then up to seven with a digit near the front.
 const ROUGH_LLPIN = new RegExp(
@@ -108,6 +114,8 @@ export function findNumbers(line: string): Found[] {
   }
   take(SPACED_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
   take(ROUGH_CIN, (text) => (isRoughCin(compact(text)) ? { kind: "cin", certain: true } : null));
+  // One or two letters and six digits may be something else, such as "T 400001", so those are less certain.
+  take(CIN_ENDING, (text) => ({ kind: "ending", certain: countLetters(text) >= 3 }));
   take(WORD, judgeWord);
   take(ROUGH_LLPIN, (text) => (countLetters(text) >= 2 ? { kind: "llpin", certain: false } : null));
 

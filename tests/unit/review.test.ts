@@ -1,6 +1,6 @@
 // Findings from an independent review of the live page. Each block carries the ID of its finding.
 import { describe, expect, test } from "vitest";
-import { numbers, one, statuses } from "./helpers";
+import { check, numbers, one, statuses } from "./helpers";
 
 const GOOD = "L17110MH1973PLC019786";
 
@@ -53,5 +53,35 @@ describe("F1: a stray symbol or space inside a CIN", () => {
       // With a space in place of the L, the first letter really is missing.
       if (i > 0 || stray === "#") expect(result.errors[0], text).not.toContain("missing");
     }
+  });
+});
+
+describe("F2: a CIN split over two lines", () => {
+  test.each([
+    ["L17110MH197", "3PLC019786"], ["L17110MH1973", "PLC019786"], ["l17110mh1973pl", "c019786"],
+    ["L17110MH1973", "PLC 019786"], ["L17110MH", "1973PLC019786"],
+  ])("%s then %s", (first, second) => {
+    const [one, two, ...rest] = check(`${first}\n${second}`);
+    expect(rest).toEqual([]);
+    expect(one?.status).toBe("invalid");
+    expect(two).toMatchObject({
+      status: "invalid", number: second, raw: second, segments: [{ text: second, bad: true }], suggestion: null,
+      errors: ["This looks like part of a CIN. A CIN has 21 characters and must be on one line."],
+    });
+  });
+
+  test("an LLPIN without a hyphen is still an LLPIN", () => {
+    expect(one("AAB1234")).toMatchObject({ number: "AAB-1234", status: "valid" });
+    expect(one("AAB123456").errors).toEqual(["An LLPIN ends with 4 digits, but “123456” has 6."]);
+  });
+
+  test("no message contains empty quotation marks, wherever a CIN is cut", () => {
+    for (let i = 1; i < GOOD.length; i++) {
+      for (const result of check(`${GOOD.slice(0, i)}\n${GOOD.slice(i)}`)) {
+        expect(result.errors.join(" ")).not.toContain("“”");
+        expect(result.status).toBe("invalid");
+      }
+    }
+    for (const text of ["7AAA1234", "3AB12345", "12AB3456", "1ABC123"]) expect(one(text).errors.join(" ")).not.toContain("“”");
   });
 });

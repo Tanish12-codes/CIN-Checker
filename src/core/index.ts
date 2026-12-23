@@ -18,12 +18,13 @@ export function checkList(text: string, currentYear: number = yearInIndia()): Re
     const clean = cleanLine(original);
 
     findNumbers(clean.text).forEach((found, position) => {
-      const checked = checkFound(found, currentYear);
+      const raw = originalText(clean, found.start, found.end);
+      const checked = checkFound(found, raw, currentYear);
       const { number } = checked;
       results.push({
         id: `${line}-${position + 1}`,
         line,
-        raw: originalText(clean, found.start, found.end),
+        raw,
         number,
         status: checked.errors.length > 0 ? "invalid" : checked.warnings.length > 0 ? "check" : "valid",
         errors: checked.errors,
@@ -46,7 +47,7 @@ export function checkList(text: string, currentYear: number = yearInIndia()): Re
 
 type CheckedNumber = Checked & { number: string; suggestion: string | null };
 
-function checkFound(found: Found, currentYear: number): CheckedNumber {
+function checkFound(found: Found, raw: string, currentYear: number): CheckedNumber {
   const number = found.parts?.join("") ?? compact(found.text);
 
   switch (found.kind) {
@@ -61,6 +62,8 @@ function checkFound(found: Found, currentYear: number): CheckedNumber {
       const suggestion = checked.errors.length > 0 ? suggestLlpin(letters, digits) : null;
       return { ...checked, number: `${letters}-${digits}`, suggestion };
     }
+    case "ending":
+      return notANumber(raw, "This looks like part of a CIN. A CIN has 21 characters and must be on one line.");
     case "other": {
       const name = OTHER_IDS.find((id) => id.shape.test(number))?.name;
       return notANumber(number, `This looks like ${name}, not a CIN or LLPIN.`);

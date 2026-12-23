@@ -2,14 +2,14 @@
 import type { Checked } from "./cin";
 import { compact } from "./normalise";
 
-/** Splits into letters and digits: at the typed separator, or else where the digits start. */
+/** Splits into letters and digits: at the typed separator, or else where the letters end. */
 export function splitLlpin(text: string): [string, string] {
   const typed = /^([\p{L}\p{N}]+)[^\p{L}\p{N}]+([\p{L}\p{N}]+)$/u.exec(text);
   if (typed) return [typed[1] ?? "", typed[2] ?? ""];
 
   const joined = compact(text);
   if (joined.length === 7) return [joined.slice(0, 3), joined.slice(3)];
-  const lettersEnd = joined.search(/\d/);
+  const lettersEnd = joined.search(/(?<=\p{L})\d/u);
   return [joined.slice(0, lettersEnd), joined.slice(lettersEnd)];
 }
 
