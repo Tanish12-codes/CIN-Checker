@@ -47,6 +47,23 @@ test("the empty page explains a CIN", async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
+test("the empty box shows a readable example that is not checked", async ({ page }) => {
+  await expect(page.getByText("CINs or LLPINs, one per line")).toBeVisible();
+  await expect(box(page)).toHaveAttribute("placeholder", `For example:\n${LISTED}\nAAA-0001`);
+  await expect(box(page)).toHaveValue("");
+  await expect(rows(page)).toHaveCount(0);
+  const contrast = await box(page).evaluate((node) => {
+    const light = (color: string) => {
+      const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const example = getComputedStyle(node, "::placeholder");
+    if (example.opacity !== "1") return 0;
+    return (light(getComputedStyle(node).backgroundColor) + 0.05) / (light(example.color) + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
 test("a mixed list shows status in words, facts and errors", async ({ page }) => {
   await enter(page, [LISTED, UNLISTED, BAD_STATE, LLP].join("\n"));
   await expect(rows(page)).toHaveCount(4);

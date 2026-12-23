@@ -70,6 +70,7 @@ textarea {
   resize: vertical;
 }
 #numbers { height: 11rem; }
+#numbers::placeholder { color: var(--text); opacity: 1; } /* 7:1 on white. Some browsers fade it by default. */
 .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .button {
   min-height: 2.75rem; padding: 0.5rem 1rem;
