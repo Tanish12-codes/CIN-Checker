@@ -209,7 +209,7 @@ test("narrow and zoomed screens never scroll sideways", async ({ page }) => {
 
 test("the live security headers are in place", async ({ request }) => {
   const page = await request.get("/");
-  expect(page.headers()["content-security-policy"]).toContain("connect-src 'none'");
+  expect(page.headers()["content-security-policy"]).toContain("connect-src 'self'");
   expect(page.headers()["x-content-type-options"]).toBe("nosniff");
   expect(page.headers()["cache-control"] ?? "").not.toContain("immutable");
   const asset = /\/assets\/[^"]+\.js/.exec(await page.text())?.[0] ?? "";

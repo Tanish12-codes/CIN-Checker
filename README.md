@@ -70,7 +70,7 @@ Chromium browsers take a few seconds to lay out 20,000 lines in any text box. Th
 
 ## Security
 
-`vercel.json` sets a strict Content-Security-Policy. `connect-src 'none'` stops the page's scripts from sending data with network requests, which backs up the promise that numbers are not uploaded. The browser tests serve the site with these same headers.
+`vercel.json` sets a strict Content-Security-Policy. `connect-src 'self'` stops the page's scripts from making requests to any other site. A browser test also confirms that checking numbers makes no request at all. The tests serve the site with these same headers.
 
 ## Deployment
 
