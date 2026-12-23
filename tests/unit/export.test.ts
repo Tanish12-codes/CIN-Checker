@@ -1,16 +1,27 @@
 import { expect, test } from "vitest";
 import { toCsv, toTsv } from "../../src/core";
+import { STATUS_WORDS } from "../../src/ui/row";
 import { check } from "./helpers";
 
 test("CSV has a heading and one row per result", () => {
   const rows = toCsv(check("L17110MH1973PLC019786\nAAA-1234")).trimEnd().split("\r\n");
   expect(rows).toHaveLength(3);
   expect(rows[0]).toBe(
-    "\uFEFFLine,Number,Format,Kind,Listing,State,RoC office,Year,Type,Errors,Warnings,Suggestion,Repeat of line,Original text",
+    "\uFEFFLine,Number,Status,Kind,Listing,State,RoC office,Year,Type,Errors,Warnings,Suggestion,Repeat of line,Original text",
   );
   expect(rows[1]).toBe(
-    "1,L17110MH1973PLC019786,valid,Company,Listed,Maharashtra,,1973,Public limited company,,,,,L17110MH1973PLC019786",
+    "1,L17110MH1973PLC019786,Valid,Company,Listed,Maharashtra,,1973,Public limited company,,,,,L17110MH1973PLC019786",
   );
+});
+
+test("both exports use the same status words as the page", () => {
+  const results = check("L17110MH1973PLC019786\nL17110MH1973PLC000000\nAAA-12");
+  expect(results.map((r) => r.status)).toEqual(["valid", "check", "invalid"]);
+
+  const words = ["Status", "Valid", "Check", "Not valid"];
+  expect(words.slice(1)).toEqual([STATUS_WORDS.valid, STATUS_WORDS.check, STATUS_WORDS.invalid]);
+  expect(toCsv(results).trimEnd().split("\r\n").map((row) => row.split(",")[2])).toEqual(words);
+  expect(toTsv(results).trimEnd().split("\r\n").map((row) => row.split("\t")[2])).toEqual(words);
 });
 
 test("CSV quotes commas and doubles quotes", () => {

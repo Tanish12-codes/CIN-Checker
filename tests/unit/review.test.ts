@@ -182,7 +182,7 @@ describe("F5: input without any number", () => {
 
   test("headings, blank lines and separators add nothing to a list with real numbers", () => {
     expect(one(`S.No,Company,CIN\n1,Foo Ltd,${GOOD}`)).toMatchObject({ number: GOOD, line: 2, status: "valid" });
-    expect(one(`CIN\n---\n\n${GOOD}\n...\n😀\n2.`)).toMatchObject({ number: GOOD, status: "valid" });
+    expect(one(`CIN\n---\n\n${GOOD}\n...\n2.`)).toMatchObject({ number: GOOD, status: "valid" });
   });
 });
 
@@ -276,4 +276,20 @@ describe("G3: a CIN and an LLPIN joined together", () => {
   test("numbers beside it are still found", () => {
     expect(numbers(`${GOOD}AAA-0001, AAB-1234`)).toEqual([`${GOOD}AAA-0001`, "AAB-1234"]);
   });
+});
+
+describe("lines without letters or digits, in a list with other lines", () => {
+  test("symbols and emoji are shown as not valid", () => {
+    const results = check(`🙂🙂\n${GOOD}\n₹₹₹\n???`);
+    expect(results.map((r) => [r.line, r.status, r.raw])).toEqual([
+      [1, "invalid", "🙂🙂"], [2, "valid", GOOD], [3, "invalid", "₹₹₹"], [4, "invalid", "???"],
+    ]);
+    expect(results[0]?.errors[0]).toContain("No CIN or LLPIN was found here.");
+  });
+
+  test.each(["", "   ", "---", "- - -", "–––", "———", "___", "===", "***", "* * *", "...", "~~~", "###", "|---|---|", "+----+", ",,,", '"",""', "\t\t", "───", "•"])(
+    "%j is still skipped", (line) => {
+      expect(one(`${GOOD}\n${line}`)).toMatchObject({ line: 1, status: "valid" });
+    },
+  );
 });
